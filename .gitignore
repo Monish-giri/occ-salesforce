@@ -46,3 +46,8 @@ $RECYCLE.BIN/
 **/__pycache__/
 **/.venv/
 **/venv/
+
+# Generated React UI Bundle build output
+force-app/main/default/uiBundles/orderPipeline/build/
+force-app/main/default/uiBundles/orderPipeline/dist/
+force-app/main/default/uiBundles/orderPipeline/tsconfig.tsbuildinfo

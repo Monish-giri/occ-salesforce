@@ -73,7 +73,7 @@ private class OrderCommandControllerTest {
 
     private static Sales_Order__c getOrderForOwner(Id ownerId) {
         return [
-            SELECT Id, Account__c, Priority__c, Expedite_Request_Id__c
+            SELECT Id, Name, Account__c, Priority__c, Expedite_Request_Id__c
             FROM Sales_Order__c
             WHERE OwnerId = :ownerId
             LIMIT 1

@@ -23,10 +23,12 @@ private class OrderCommandControllerTest {
             new PermissionSetAssignment(AssigneeId = readOnlyUser.Id, PermissionSetId = readOnlySet.Id)
         };
 
-        Account testAccount = new Account(Name = 'OCC Controller Test Account');
-        insert testAccount;
+        // Separate non-setup DML from User and PermissionSetAssignment DML.
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Account testAccount = new Account(Name = 'OCC Controller Test Account');
+            insert testAccount;
 
-        insert new List<Sales_Order__c>{
+            insert new List<Sales_Order__c>{
             new Sales_Order__c(
                 OwnerId = manager.Id,
                 Account__c = testAccount.Id,
@@ -45,7 +47,8 @@ private class OrderCommandControllerTest {
                 Priority__c = 'Normal',
                 Risk_Level__c = 'Medium'
             )
-        };
+            };
+        }
     }
 
     private static User makeUser(Id profileId, String aliasValue, String suffix) {

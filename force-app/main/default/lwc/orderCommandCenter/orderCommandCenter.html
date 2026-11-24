@@ -1,0 +1,19 @@
+<template>
+    <lightning-card title="Order Command Center" icon-name="standard:orders">
+        <div class="slds-p-around_medium">
+            <p class="slds-text-body_regular">
+                The Order Command Center shell is ready for its microfrontend integrations.
+            </p>
+            <template lwc:if={recordId}>
+                <p class="slds-m-top_small slds-text-color_weak">
+                    Account context: {recordId}
+                </p>
+            </template>
+            <template lwc:else>
+                <p class="slds-m-top_small slds-text-color_weak">
+                    Open this component on an Account record to provide its record context.
+                </p>
+            </template>
+        </div>
+    </lightning-card>
+</template>

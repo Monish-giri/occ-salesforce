@@ -190,10 +190,11 @@ private class OrderCommandControllerTest {
                 );
 
             System.assertEquals(firstResult.caseId, secondResult.caseId);
+            String expectedSubject = 'Expedite ' + requestId + ' for ' + orderRecord.Name;
             System.assertEquals(1, [
                 SELECT COUNT() FROM Case
                 WHERE Sales_Order__c = :orderRecord.Id
-                  AND Subject = :('Expedite ' + requestId + ' for ' + orderRecord.Name)
+                  AND Subject = :expectedSubject
             ]);
         }
     }
@@ -246,13 +247,17 @@ private class OrderCommandControllerTest {
         Account accountRecord = getAccount();
 
         System.runAs(manager) {
+            String oversizedReason = '';
+            for (Integer i = 0; i < 501; i++) {
+                oversizedReason += 'x';
+            }
             Boolean rejected = false;
             try {
                 OrderCommandController.requestExpedite(
                     accountRecord.Id,
                     orderRecord.Id,
                     '00000000-0000-4000-8000-000000000104',
-                    String.valueOf('x').repeat(501)
+                    oversizedReason
                 );
             } catch (AuraHandledException e) {
                 rejected = true;

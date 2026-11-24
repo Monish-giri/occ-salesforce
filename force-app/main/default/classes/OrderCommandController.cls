@@ -81,6 +81,7 @@ public with sharing class OrderCommandController {
                     SELECT Id
                     FROM Case
                     WHERE Sales_Order__c = :orderId
+                      AND Subject = :('Expedite ' + requestId + ' for ' + orderRecord.Name)
                     WITH USER_MODE
                     ORDER BY CreatedDate DESC
                     LIMIT 1

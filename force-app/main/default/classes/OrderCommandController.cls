@@ -102,7 +102,7 @@ public with sharing class OrderCommandController {
             Case expediteCase = new Case(
                 AccountId = accountId,
                 Sales_Order__c = orderId,
-                Subject = 'Expedite request for ' + orderRecord.Name,
+                Subject = 'Expedite ' + requestId + ' for ' + orderRecord.Name,
                 Status = 'New',
                 Origin = 'Web',
                 Description = 'Expedite reason: ' + reason + '\nRequest ID: ' + requestId

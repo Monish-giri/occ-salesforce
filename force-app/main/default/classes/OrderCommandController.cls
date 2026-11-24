@@ -77,11 +77,12 @@ public with sharing class OrderCommandController {
             Sales_Order__c orderRecord = orders[0];
 
             if (orderRecord.Expedite_Request_Id__c == requestId) {
+                String expectedSubject = 'Expedite ' + requestId + ' for ' + orderRecord.Name;
                 List<Case> existingCases = [
                     SELECT Id
                     FROM Case
                     WHERE Sales_Order__c = :orderId
-                      AND Subject = :('Expedite ' + requestId + ' for ' + orderRecord.Name)
+                      AND Subject = :expectedSubject
                     WITH USER_MODE
                     ORDER BY CreatedDate DESC
                     LIMIT 1

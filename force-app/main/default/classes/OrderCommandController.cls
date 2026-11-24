@@ -112,18 +112,18 @@ public with sharing class OrderCommandController {
 
             orderRecord.Priority__c = 'Expedited';
             orderRecord.Expedite_Request_Id__c = requestId;
-            update as user orderRecord;
+
+            Sales_Order__c orderUpdate = new Sales_Order__c(
+                Id = orderRecord.Id,
+                Priority__c = 'Expedited',
+                Expedite_Request_Id__c = requestId
+            );
+            update as user orderUpdate;
 
             return buildExpediteResult(requestId, expediteCase.Id, orderRecord);
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
-            if (Test.isRunningTest()) {
-                System.assert(
-                    false,
-                    'OCC_DIAGNOSTIC requestExpedite: ' + e.getTypeName() + ' - ' + e.getMessage()
-                );
-            }
             logFailure('requestExpedite', e);
             throw handled('The expedite request could not be completed. No changes were saved.');
         }

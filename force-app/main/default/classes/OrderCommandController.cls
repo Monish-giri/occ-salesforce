@@ -118,6 +118,12 @@ public with sharing class OrderCommandController {
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
+            if (Test.isRunningTest()) {
+                System.assert(
+                    false,
+                    'OCC_DIAGNOSTIC requestExpedite: ' + e.getTypeName() + ' - ' + e.getMessage()
+                );
+            }
             logFailure('requestExpedite', e);
             throw handled('The expedite request could not be completed. No changes were saved.');
         }

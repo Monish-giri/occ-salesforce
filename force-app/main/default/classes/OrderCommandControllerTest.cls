@@ -10,7 +10,6 @@ private class OrderCommandControllerTest {
         ];
         User manager = makeUser(standardProfile.Id, MANAGER_ALIAS, 'manager');
         User readOnlyUser = makeUser(standardProfile.Id, READONLY_ALIAS, 'readonly');
-        insert new List<User>{ manager, readOnlyUser };
 
         PermissionSet managerSet = [
             SELECT Id FROM PermissionSet WHERE Name = 'OCC_Account_Manager' LIMIT 1
@@ -18,17 +17,20 @@ private class OrderCommandControllerTest {
         PermissionSet readOnlySet = [
             SELECT Id FROM PermissionSet WHERE Name = 'OCC_Read_Only' LIMIT 1
         ];
-        insert new List<PermissionSetAssignment>{
-            new PermissionSetAssignment(AssigneeId = manager.Id, PermissionSetId = managerSet.Id),
-            new PermissionSetAssignment(AssigneeId = readOnlyUser.Id, PermissionSetId = readOnlySet.Id)
-        };
 
-        // Separate non-setup DML from User and PermissionSetAssignment DML.
+        // Keep setup-object DML together inside runAs, then perform business-record DML outside it.
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            Account testAccount = new Account(Name = 'OCC Controller Test Account');
-            insert testAccount;
+            insert new List<User>{ manager, readOnlyUser };
+            insert new List<PermissionSetAssignment>{
+                new PermissionSetAssignment(AssigneeId = manager.Id, PermissionSetId = managerSet.Id),
+                new PermissionSetAssignment(AssigneeId = readOnlyUser.Id, PermissionSetId = readOnlySet.Id)
+            };
+        }
 
-            insert new List<Sales_Order__c>{
+        Account testAccount = new Account(Name = 'OCC Controller Test Account');
+        insert testAccount;
+
+        insert new List<Sales_Order__c>{
             new Sales_Order__c(
                 OwnerId = manager.Id,
                 Account__c = testAccount.Id,
@@ -47,8 +49,7 @@ private class OrderCommandControllerTest {
                 Priority__c = 'Normal',
                 Risk_Level__c = 'Medium'
             )
-            };
-        }
+        };
     }
 
     private static User makeUser(Id profileId, String aliasValue, String suffix) {

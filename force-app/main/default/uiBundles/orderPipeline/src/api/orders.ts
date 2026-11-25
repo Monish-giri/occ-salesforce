@@ -54,11 +54,11 @@ export async function fetchAccountOrders(accountId: string): Promise<SalesOrder[
   let hasNextPage = true;
 
   while (hasNextPage) {
-    const response = await executeGraphQL<OrdersResponse, { accountId: string; first: number; after: string | null }>(
+    const response: OrdersResponse = await executeGraphQL<OrdersResponse, { accountId: string; first: number; after: string | null }>(
       ORDERS_QUERY,
       { accountId, first: 50, after }
     );
-    const connection = response.uiapi.query.Sales_Order__c;
+    const connection: OrdersResponse['uiapi']['query']['Sales_Order__c'] = response.uiapi.query.Sales_Order__c;
     orders.push(...connection.edges.map(edge => edge.node));
     hasNextPage = connection.pageInfo.hasNextPage;
     after = connection.pageInfo.endCursor ?? null;

@@ -23,7 +23,16 @@ function badgeClass(value?: string | null) {
   return 'bg-slate-100 text-slate-700';
 }
 
-async function notifyHost(orderId: string) {\n  try {\n    const viewSdk = await createViewSDK();\n    viewSdk.dispatchEvent?.(new CustomEvent('orderselected', { detail: { orderId }, bubbles: true }));\n  } catch {\n    // Standalone rendering remains usable if host communication is unavailable.\n  }\n}\n\nfunction OrderCard({ order }: { order: SalesOrder }) {
+async function notifyHost(orderId: string) {
+  try {
+    const viewSdk = await createViewSDK();
+    viewSdk.dispatchEvent?.(new CustomEvent('orderselected', { detail: { orderId }, bubbles: true }));
+  } catch {
+    // Standalone rendering remains usable if host communication is unavailable.
+  }
+}
+
+function OrderCard({ order }: { order: SalesOrder }) {
   const name = order.Name?.value ?? 'Unnamed order';
   return (
     <button type="button" onClick={() => void notifyHost(order.Id)} className="w-full text-left rounded-xl border border-gray-200 bg-white p-4 shadow-sm space-y-3 hover:border-blue-400 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500">

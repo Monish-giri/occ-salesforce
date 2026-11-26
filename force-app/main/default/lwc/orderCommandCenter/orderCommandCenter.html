@@ -8,16 +8,31 @@
                     title="Order Pipeline"
                     height="800px">
                 </lightning-ui-embedding>
-                <template lwc:if={selectedOrderId}>
-                    <div class="slds-box slds-theme_success slds-m-top_medium">
-                        <p><strong>Selected Order:</strong> {selectedOrderId}</p>
-                    </div>
+                <template lwc:if={selectedOrder}>
+                    <section class="slds-box slds-theme_success slds-m-top_medium" aria-label="Selected order details">
+                        <h2 class="slds-text-heading_small slds-m-bottom_small">Selected Order</h2>
+                        <div class="slds-grid slds-wrap slds-gutters">
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-m-bottom_small">
+                                <p><strong>Order Number</strong></p><p>{selectedOrder.orderName}</p>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-m-bottom_small">
+                                <p><strong>Order ID</strong></p><p>{selectedOrder.orderId}</p>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-m-bottom_small">
+                                <p><strong>Status</strong></p><p>{selectedOrder.status}</p>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-m-bottom_small">
+                                <p><strong>Priority</strong></p><p>{selectedOrder.priority}</p>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-m-bottom_small">
+                                <p><strong>Risk</strong></p><p>{selectedOrder.riskLevel}</p>
+                            </div>
+                        </div>
+                    </section>
                 </template>
             </template>
             <template lwc:else>
-                <p class="slds-text-body_regular">
-                    Open this component on an Account record to load its order pipeline.
-                </p>
+                <p class="slds-text-body_regular">Open this component on an Account record to load its order pipeline.</p>
             </template>
         </div>
     </lightning-card>

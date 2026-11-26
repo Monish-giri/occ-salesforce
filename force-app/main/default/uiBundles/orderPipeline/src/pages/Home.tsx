@@ -26,7 +26,7 @@ function badgeClass(value?: string | null) {
 async function notifyHost(order: SalesOrder) {
   try {
     const viewSdk = await createViewSDK();
-    viewSdk.dispatchEvent?.(new CustomEvent('orderselected', { detail: {\n      orderId: order.Id,\n      orderName: order.Name?.value ?? 'Unnamed order',\n      status: order.Status__c?.value ?? 'Draft',\n      priority: order.Priority__c?.value ?? 'Normal',\n      riskLevel: order.Risk_Level__c?.value ?? 'Low',\n    }, bubbles: true }));
+    viewSdk.dispatchEvent?.(new CustomEvent('orderselected', {\n      detail: {\n        orderId: order.Id,\n        orderName: order.Name?.value ?? 'Unnamed order',\n        status: order.Status__c?.value ?? 'Draft',\n        priority: order.Priority__c?.value ?? 'Normal',\n        riskLevel: order.Risk_Level__c?.value ?? 'Low',\n      },\n      bubbles: true,\n    }));
   } catch {
     // Standalone rendering remains usable if host communication is unavailable.
   }

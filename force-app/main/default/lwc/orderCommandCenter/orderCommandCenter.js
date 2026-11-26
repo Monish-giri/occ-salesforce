@@ -6,7 +6,7 @@ const ORDER_PIPELINE_URL =
 
 export default class OrderCommandCenter extends LightningElement {
     @api recordId;
-    selectedOrderId;
+    selectedOrder;
     embeddingListenerAttached = false;
 
     get embedUrl() {
@@ -19,7 +19,6 @@ export default class OrderCommandCenter extends LightningElement {
         if (this.embeddingListenerAttached) return;
         const embedding = this.refs?.pipeline;
         if (!embedding) return;
-
         embedding.addEventListener('orderselected', this.handleOrderSelected);
         this.embeddingListenerAttached = true;
     }
@@ -33,10 +32,7 @@ export default class OrderCommandCenter extends LightningElement {
     }
 
     handleOrderSelected = (event) => {
-        const detail = event.detail;
-        if (!isValidOrderSelectedDetail(detail)) {
-            return;
-        }
-        this.selectedOrderId = detail.orderId;
+        if (!isValidOrderSelectedDetail(event.detail)) return;
+        this.selectedOrder = { ...event.detail };
     };
 }

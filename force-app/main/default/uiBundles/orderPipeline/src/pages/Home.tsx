@@ -23,10 +23,10 @@ function badgeClass(value?: string | null) {
   return 'bg-slate-100 text-slate-700';
 }
 
-async function notifyHost(orderId: string) {
+async function notifyHost(order: SalesOrder) {
   try {
     const viewSdk = await createViewSDK();
-    viewSdk.dispatchEvent?.(new CustomEvent('orderselected', { detail: { orderId }, bubbles: true }));
+    viewSdk.dispatchEvent?.(new CustomEvent('orderselected', { detail: {\n      orderId: order.Id,\n      orderName: order.Name?.value ?? 'Unnamed order',\n      status: order.Status__c?.value ?? 'Draft',\n      priority: order.Priority__c?.value ?? 'Normal',\n      riskLevel: order.Risk_Level__c?.value ?? 'Low',\n    }, bubbles: true }));
   } catch {
     // Standalone rendering remains usable if host communication is unavailable.
   }
@@ -35,7 +35,7 @@ async function notifyHost(orderId: string) {
 function OrderCard({ order }: { order: SalesOrder }) {
   const name = order.Name?.value ?? 'Unnamed order';
   return (
-    <button type="button" onClick={() => void notifyHost(order.Id)} className="w-full text-left rounded-xl border border-gray-200 bg-white p-4 shadow-sm space-y-3 hover:border-blue-400 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+    <button type="button" onClick={() => void notifyHost(order)} className="w-full text-left rounded-xl border border-gray-200 bg-white p-4 shadow-sm space-y-3 hover:border-blue-400 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500">
       <div className="flex items-start justify-between gap-3">
         <h3 className="font-semibold text-gray-900">{name}</h3>
         <span className="text-sm font-semibold text-gray-700">{formatAmount(order.Total_Amount__c?.value)}</span>

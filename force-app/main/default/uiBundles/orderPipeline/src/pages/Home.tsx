@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { createViewSDK } from '@salesforce/platform-sdk/view';
 import { fetchAccountOrders, type SalesOrder } from '@/api/orders';
 import { useAsyncData } from '@/hooks/useAsyncData';
@@ -42,19 +42,56 @@ async function notifyHost(order: SalesOrder) {
 }
 
 function OrderCard({ order }: { order: SalesOrder }) {
+  const [expediteOpen, setExpediteOpen] = useState(false);
+  const [reason, setReason] = useState('');
   const name = order.Name?.value ?? 'Unnamed order';
+
+  async function requestExpedite() {
+    if (!reason.trim()) return;
+    try {
+      const viewSdk = await createViewSDK();
+      viewSdk.dispatchEvent?.(new CustomEvent('expediteRequested', {
+        detail: {
+          orderId: order.Id,
+          requestId: crypto.randomUUID(),
+          reason: reason.trim(),
+        },
+        bubbles: true,
+      }));
+      setExpediteOpen(false);
+      setReason('');
+    } catch {
+      // Host communication is unavailable in standalone mode.
+    }
+  }
+
   return (
-    <button type="button" onClick={() => void notifyHost(order)} className="w-full text-left rounded-xl border border-gray-200 bg-white p-4 shadow-sm space-y-3 hover:border-blue-400 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="font-semibold text-gray-900">{name}</h3>
-        <span className="text-sm font-semibold text-gray-700">{formatAmount(order.Total_Amount__c?.value)}</span>
-      </div>
-      <p className="text-sm text-gray-500">Expected: {formatDate(order.Expected_Ship_Date__c?.value)}</p>
-      <div className="flex flex-wrap gap-2">
-        {order.Priority__c?.value && <span className={`rounded-full px-2 py-1 text-xs font-medium ${badgeClass(order.Priority__c.value)}`}>{order.Priority__c.value}</span>}
-        {order.Risk_Level__c?.value && <span className={`rounded-full px-2 py-1 text-xs font-medium ${badgeClass(order.Risk_Level__c.value)}`}>{order.Risk_Level__c.value} risk</span>}
-      </div>
-    </button>
+    <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm space-y-3">
+      <button type="button" onClick={() => void notifyHost(order)} className="w-full text-left space-y-3 hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="font-semibold text-gray-900">{name}</h3>
+          <span className="text-sm font-semibold text-gray-700">{formatAmount(order.Total_Amount__c?.value)}</span>
+        </div>
+        <p className="text-sm text-gray-500">Expected: {formatDate(order.Expected_Ship_Date__c?.value)}</p>
+        <div className="flex flex-wrap gap-2">
+          {order.Priority__c?.value && <span className={`rounded-full px-2 py-1 text-xs font-medium ${badgeClass(order.Priority__c.value)}`}>{order.Priority__c.value}</span>}
+          {order.Risk_Level__c?.value && <span className={`rounded-full px-2 py-1 text-xs font-medium ${badgeClass(order.Risk_Level__c.value)}`}>{order.Risk_Level__c.value} risk</span>}
+        </div>
+      </button>
+      <button type="button" onClick={() => void notifyHost(order)} className="text-sm text-blue-700 underline">Select order</button>
+      <button type="button" onClick={() => setExpediteOpen(value => !value)} className="rounded-lg bg-amber-100 px-3 py-2 text-sm font-medium text-amber-900 hover:bg-amber-200">
+        Request expedite
+      </button>
+      {expediteOpen && (
+        <div className="space-y-2 border-t pt-3">
+          <label className="block text-sm font-medium text-gray-700">Reason for expedite</label>
+          <textarea value={reason} onChange={event => setReason(event.target.value)} maxLength={500} rows={3} placeholder="Explain why this order needs to be expedited" className="w-full rounded-lg border border-gray-300 p-2 text-sm" />
+          <div className="text-xs text-gray-500">{reason.length}/500 characters</div>
+          <button type="button" disabled={!reason.trim()} onClick={() => void requestExpedite()} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">Submit expedite request</button>
+          <button type="button" onClick={() => setExpediteOpen(false)} className="ml-2 text-sm text-gray-600">Cancel</button>
+        </div>
+      )}
+    </div>
   );
 }
 

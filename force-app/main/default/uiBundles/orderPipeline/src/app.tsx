@@ -1,3 +1,4 @@
+import '@salesforce/platform-sdk/ui-embedding';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { routes } from '@/routes';
 import { StrictMode } from 'react';

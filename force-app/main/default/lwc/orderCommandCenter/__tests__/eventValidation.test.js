@@ -24,12 +24,12 @@ describe('Order Command Center event validation', () => {
 
     describe('isValidOrderSelectedDetail', () => {
         it('accepts a valid order selection', () => {
-            expect(isValidOrderSelectedDetail({ orderId: validOrderId })).toBe(true);
+            expect(isValidOrderSelectedDetail({ orderId: validOrderId, orderName: 'SO-0001', status: 'Confirmed', priority: 'Normal', riskLevel: 'Low' })).toBe(true);
         });
 
         it('rejects missing, malformed, or unexpected properties', () => {
             expect(isValidOrderSelectedDetail({})).toBe(false);
-            expect(isValidOrderSelectedDetail({ orderId: 'bad' })).toBe(false);
+            expect(isValidOrderSelectedDetail({ orderId: 'bad', orderName: 'SO-0001', status: 'Confirmed', priority: 'Normal', riskLevel: 'Low' })).toBe(false);
             expect(isValidOrderSelectedDetail({ orderId: validOrderId, admin: true })).toBe(false);
             expect(isValidOrderSelectedDetail(null)).toBe(false);
         });

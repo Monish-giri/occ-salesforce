@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createViewSDK } from '@salesforce/platform-sdk/view';
 import { fetchAccountOrders, type SalesOrder } from '@/api/orders';
 import { useAsyncData } from '@/hooks/useAsyncData';
@@ -97,7 +97,31 @@ function OrderCard({ order }: { order: SalesOrder }) {
 
 export default function Home() {
   const accountId = new URLSearchParams(window.location.search).get('accountId');
-  const { data, loading, error } = useAsyncData(() => accountId ? fetchAccountOrders(accountId) : Promise.resolve([]), [accountId]);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    let sdk;
+    let active = true;
+    const handleExpediteCompleted = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (detail?.orderId && detail?.priority === 'Expedited' && active) {
+        setRefreshKey(value => value + 1);
+      }
+    };
+
+    void createViewSDK().then(viewSdk => {
+      if (!active) return;
+      sdk = viewSdk;
+      sdk.addEventListener?.('expediteCompleted', handleExpediteCompleted);
+    });
+
+    return () => {
+      active = false;
+      sdk?.removeEventListener?.('expediteCompleted', handleExpediteCompleted);
+    };
+  }, []);
+
+  const { data, loading, error } = useAsyncData(() => accountId ? fetchAccountOrders(accountId) : Promise.resolve([]), [accountId, refreshKey]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, SalesOrder[]>();

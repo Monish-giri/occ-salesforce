@@ -26,7 +26,7 @@ function badgeClass(value?: string | null) {
 async function notifyHost(order: SalesOrder) {
   try {
     const viewSdk = await createViewSDK();
-    viewSdk.dispatchEvent?.(new CustomEvent('orderselected', {
+    viewSdk.dispatchEvent?.(new CustomEvent('order.selected', {
       detail: {
         orderId: order.Id,
         orderName: order.Name?.value ?? 'Unnamed order',
@@ -50,7 +50,7 @@ function OrderCard({ order }: { order: SalesOrder }) {
     if (!reason.trim()) return;
     try {
       const viewSdk = await createViewSDK();
-      viewSdk.dispatchEvent?.(new CustomEvent('expediteRequested', {
+      viewSdk.dispatchEvent?.(new CustomEvent('expedite.requested', {
         detail: {
           orderId: order.Id,
           requestId: crypto.randomUUID(),
@@ -112,12 +112,12 @@ export default function Home() {
     void createViewSDK().then(viewSdk => {
       if (!active) return;
       sdk = viewSdk;
-      sdk.addEventListener?.('expediteCompleted', handleExpediteCompleted);
+      sdk.addEventListener?.('expedite.completed', handleExpediteCompleted);
     });
 
     return () => {
       active = false;
-      sdk?.removeEventListener?.('expediteCompleted', handleExpediteCompleted);
+      sdk?.removeEventListener?.('expedite.completed', handleExpediteCompleted);
     };
   }, []);
 

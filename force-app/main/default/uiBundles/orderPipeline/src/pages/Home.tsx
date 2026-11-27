@@ -100,7 +100,7 @@ export default function Home() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    let sdk;
+    let sdk: Awaited<ReturnType<typeof createViewSDK>> | undefined;
     let active = true;
     const handleExpediteCompleted = (event: Event) => {
       const detail = (event as CustomEvent).detail;

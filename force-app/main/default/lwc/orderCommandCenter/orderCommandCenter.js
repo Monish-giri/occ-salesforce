@@ -45,13 +45,31 @@ export default class OrderCommandCenter extends LightningElement {
     };
 
     handleExpediteRequested = async (event) => {
-        if (!isValidExpeditionRequestedDetail(event.detail)) return;
-        if (this.isExpediteLoading) return;
-        if (!this.recordId || event.detail.orderId !== this.selectedOrder?.orderId) return;
-
-        this.isExpediteLoading = true;
         this.expediteResult = undefined;
         this.expediteError = undefined;
+
+        if (!isValidExpeditionRequestedDetail(event.detail)) {
+            this.expediteError = 'The expedite request event was received, but its payload was invalid.';
+            return;
+        }
+        if (this.isExpediteLoading) {
+            this.expediteError = 'An expedite request is already being processed. Please wait.';
+            return;
+        }
+        if (!this.recordId) {
+            this.expediteError = 'The Account context is missing. Open Order Command Center from an Account record.';
+            return;
+        }
+        if (!this.selectedOrder) {
+            this.expediteError = 'The request reached Salesforce, but no order is selected in the shell. Select the order first, then retry.';
+            return;
+        }
+        if (event.detail.orderId !== this.selectedOrder.orderId) {
+            this.expediteError = 'The request reached Salesforce, but its Order ID does not match the selected order. Select that order and retry.';
+            return;
+        }
+
+        this.isExpediteLoading = true;
         try {
             const result = await requestExpedite({
                 accountId: this.recordId,

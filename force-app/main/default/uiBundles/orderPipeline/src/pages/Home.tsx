@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createViewSDK } from '@salesforce/platform-sdk/view';
 import { fetchAccountOrders, type SalesOrder } from '@/api/orders';
-import { useAsyncData } from '@/hooks/useAsyncData';
 
 const STATUSES = ['Draft', 'Confirmed', 'Packed', 'Shipped', 'Delayed', 'Delivered', 'Cancelled'];
 
@@ -116,7 +115,9 @@ function OrderCard({ order }: { order: SalesOrder }) {
 
 export default function Home() {
   const accountId = new URLSearchParams(window.location.search).get('accountId');
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [data, setData] = useState<SalesOrder[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let sdk: Awaited<ReturnType<typeof createViewSDK>> | undefined;
@@ -124,7 +125,9 @@ export default function Home() {
     const handleExpediteCompleted = (event: Event) => {
       const detail = (event as CustomEvent).detail;
       if (detail?.orderId && detail?.priority === 'Expedited' && active) {
-        setRefreshKey(value => value + 1);
+        setData(current => current?.map(order => order.Id === detail.orderId
+          ? { ...order, Priority__c: { ...(order.Priority__c ?? {}), value: detail.priority } }
+          : order) ?? current);
       }
     };
 
@@ -140,7 +143,16 @@ export default function Home() {
     };
   }, []);
 
-  const { data, loading, error } = useAsyncData(() => accountId ? fetchAccountOrders(accountId) : Promise.resolve([]), [accountId, refreshKey]);
+  useEffect(() => {
+    let cancelled = false;
+    if (!accountId) { setLoading(false); return; }
+    setLoading(true);
+    fetchAccountOrders(accountId)
+      .then(orders => { if (!cancelled) setData(orders); })
+      .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'An error occurred'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [accountId]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, SalesOrder[]>();

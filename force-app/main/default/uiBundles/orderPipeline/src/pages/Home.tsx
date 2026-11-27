@@ -26,7 +26,8 @@ function badgeClass(value?: string | null) {
 async function notifyHost(order: SalesOrder) {
   try {
     const viewSdk = await createViewSDK();
-    viewSdk.dispatchEvent?.(new CustomEvent('order.selected', {
+    console.info('[OCC React] SDK initialized for order selection', { dispatchEventAvailable: !!viewSdk.dispatchEvent });
+    const dispatched = viewSdk.dispatchEvent?.(new CustomEvent('order.selected', {
       detail: {
         orderId: order.Id,
         orderName: order.Name?.value ?? 'Unnamed order',
@@ -36,8 +37,9 @@ async function notifyHost(order: SalesOrder) {
       },
       bubbles: true,
     }));
-  } catch {
-    // Standalone rendering remains usable if host communication is unavailable.
+    console.info('[OCC React] order.selected dispatch result', dispatched);
+  } catch (error) {
+    console.error('[OCC React] order.selected dispatch error', error);
   }
 }
 
@@ -50,7 +52,8 @@ function OrderCard({ order }: { order: SalesOrder }) {
     if (!reason.trim()) return;
     try {
       const viewSdk = await createViewSDK();
-      viewSdk.dispatchEvent?.(new CustomEvent('expedite.requested', {
+      console.info('[OCC React] SDK initialized for expedite', { dispatchEventAvailable: !!viewSdk.dispatchEvent });
+      const dispatched = viewSdk.dispatchEvent?.(new CustomEvent('expedite.requested', {
         detail: {
           orderId: order.Id,
           requestId: crypto.randomUUID(),
@@ -58,10 +61,11 @@ function OrderCard({ order }: { order: SalesOrder }) {
         },
         bubbles: true,
       }));
+      console.info('[OCC React] expedite.requested dispatch result', dispatched);
       setExpediteOpen(false);
       setReason('');
-    } catch {
-      // Host communication is unavailable in standalone mode.
+    } catch (error) {
+      console.error('[OCC React] expedite dispatch error', error);
     }
   }
 

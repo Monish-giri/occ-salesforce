@@ -27,7 +27,7 @@ export function useHostState() {
   }, []);
 
   const emit = useCallback((type, detail) => {
-    viewRef.current?.dispatchEvent?.(new CustomEvent(type, { detail, bubbles: true }));
+    return viewRef.current?.dispatchEvent?.(new CustomEvent(type, { detail, bubbles: true }));
   }, []);
 
   return { props, connected: props !== null, emit };

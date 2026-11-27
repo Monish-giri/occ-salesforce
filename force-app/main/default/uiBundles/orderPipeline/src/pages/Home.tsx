@@ -53,6 +53,19 @@ function OrderCard({ order }: { order: SalesOrder }) {
     try {
       const viewSdk = await createViewSDK();
       console.info('[OCC React] SDK initialized for expedite', { dispatchEventAvailable: !!viewSdk.dispatchEvent });
+
+      const selectionDispatched = viewSdk.dispatchEvent?.(new CustomEvent('order.selected', {
+        detail: {
+          orderId: order.Id,
+          orderName: order.Name?.value ?? 'Unnamed order',
+          status: order.Status__c?.value ?? 'Draft',
+          priority: order.Priority__c?.value ?? 'Normal',
+          riskLevel: order.Risk_Level__c?.value ?? 'Low',
+        },
+        bubbles: true,
+      }));
+      console.info('[OCC React] order.selected dispatched before expedite', selectionDispatched);
+
       const dispatched = viewSdk.dispatchEvent?.(new CustomEvent('expedite.requested', {
         detail: {
           orderId: order.Id,
@@ -62,8 +75,10 @@ function OrderCard({ order }: { order: SalesOrder }) {
         bubbles: true,
       }));
       console.info('[OCC React] expedite.requested dispatch result', dispatched);
-      setExpediteOpen(false);
-      setReason('');
+      if (dispatched) {
+        setExpediteOpen(false);
+        setReason('');
+      }
     } catch (error) {
       console.error('[OCC React] expedite dispatch error', error);
     }

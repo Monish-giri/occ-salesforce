@@ -61,6 +61,12 @@ export default class OrderCommandCenter extends LightningElement {
             });
             this.expediteResult = result;
             this.selectedOrder = { ...this.selectedOrder, priority: result.priority };
+
+            const embedding = this.refs?.pipeline;
+            embedding?.dispatchEvent(new CustomEvent('expediteCompleted', {
+                detail: { orderId: event.detail.orderId, priority: result.priority, caseId: result.caseId },
+                bubbles: true
+            }));
         } catch (error) {
             this.expediteError = error?.body?.message || error?.message || 'The expedite request could not be completed.';
         } finally {

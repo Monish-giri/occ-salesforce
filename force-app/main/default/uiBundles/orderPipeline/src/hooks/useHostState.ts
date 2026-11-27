@@ -1,0 +1,42 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import "@salesforce/platform-sdk/ui-embedding";
+import { createViewSDK } from "@salesforce/platform-sdk/view";
+
+export type OCCHostProps = {
+  v?: number;
+  recordId?: string;
+  selectedOrderId?: string | null;
+  expedite?: { requestId: string | null; status: string; caseId: string | null; error: string | null };
+  orderPatch?: { orderId: string; priority: string } | null;
+};
+
+export function useHostState() {
+  const [props, setProps] = useState<OCCHostProps | null>(null);
+  const viewRef = useRef<Awaited<ReturnType<typeof createViewSDK>> | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+    (async () => {
+      try {
+        const view = await createViewSDK();
+        const ui = view?.getUiState?.();
+        if (cancelled || !ui) return;
+        viewRef.current = view;
+        setProps(ui.state?.props ?? {});
+        unsubscribe = ui.subscribe((next) => {
+          if (!cancelled) setProps(next?.props ?? {});
+        });
+      } catch (error) {
+        console.warn("[OCC React] Host bridge unavailable; standalone mode", error);
+      }
+    })();
+    return () => { cancelled = true; unsubscribe?.(); viewRef.current = null; };
+  }, []);
+
+  const emit = useCallback((type: string, detail: unknown) => {
+    return viewRef.current?.dispatchEvent?.(new CustomEvent(type, { detail, bubbles: true }));
+  }, []);
+
+  return { props, connected: props !== null, emit };
+}

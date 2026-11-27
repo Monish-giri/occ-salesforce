@@ -1,7 +1,7 @@
 import { LightningElement, api } from 'lwc';
 import requestExpedite from '@salesforce/apex/OrderCommandController.requestExpedite';
 import getOrderForAccount from '@salesforce/apex/OrderCommandController.getOrderForAccount';
-import { isValidOrderSelectedDetail, isValidExpeditionRequestedDetail } from './eventValidation';
+import { isValidExpeditionRequestedDetail } from './eventValidation';
 
 const ORDER_PIPELINE_URL =
     'https://orgfarm-d69e3c2a3c-dev-ed--c.develop.my.salesforce.app/app/c__orderPipeline';

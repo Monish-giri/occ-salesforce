@@ -23,16 +23,16 @@ export default class OrderCommandCenter extends LightningElement {
         if (this.embeddingListenerAttached) return;
         const embedding = this.refs?.pipeline;
         if (!embedding) return;
-        embedding.addEventListener('orderselected', this.handleOrderSelected);
-        embedding.addEventListener('expediteRequested', this.handleExpediteRequested);
+        embedding.addEventListener('order.selected', this.handleOrderSelected);
+        embedding.addEventListener('expedite.requested', this.handleExpediteRequested);
         this.embeddingListenerAttached = true;
     }
 
     disconnectedCallback() {
         const embedding = this.refs?.pipeline;
         if (embedding && this.embeddingListenerAttached) {
-            embedding.removeEventListener('orderselected', this.handleOrderSelected);
-            embedding.removeEventListener('expediteRequested', this.handleExpediteRequested);
+            embedding.removeEventListener('order.selected', this.handleOrderSelected);
+            embedding.removeEventListener('expedite.requested', this.handleExpediteRequested);
         }
         this.embeddingListenerAttached = false;
     }
@@ -81,7 +81,7 @@ export default class OrderCommandCenter extends LightningElement {
             this.selectedOrder = { ...this.selectedOrder, priority: result.priority };
 
             const embedding = this.refs?.pipeline;
-            embedding?.dispatchEvent(new CustomEvent('expediteCompleted', {
+            embedding?.dispatchEvent(new CustomEvent('expedite.completed', {
                 detail: { orderId: event.detail.orderId, priority: result.priority, caseId: result.caseId },
                 bubbles: true
             }));

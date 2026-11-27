@@ -82,13 +82,12 @@ export default class OrderCommandCenter extends LightningElement {
             this.expediteError = 'The Account context is missing. Open Order Command Center from an Account record.';
             return;
         }
-        if (!this.selectedOrder) {
-            this.expediteError = 'The request reached Salesforce, but no order is selected in the shell. Select the order first, then retry.';
-            return;
-        }
-        if (event.detail.orderId !== this.selectedOrder.orderId) {
-            this.expediteError = 'The request reached Salesforce, but its Order ID does not match the selected order. Select that order and retry.';
-            return;
+        if (!this.selectedOrder || event.detail.orderId !== this.selectedOrder.orderId) {
+            try {
+                const order = await getOrderForAccount({ accountId: this.recordId, orderId: event.detail.orderId });
+                this.selectedOrder = { orderId: event.detail.orderId, orderName: order?.Name ?? 'Selected order', status: order?.Status__c ?? 'Draft', priority: order?.Priority__c ?? 'Normal', riskLevel: order?.Risk_Level__c ?? 'Low' };
+                this.state = { ...this.state, selectedOrderId: event.detail.orderId };
+            } catch (error) { this.expediteError = 'Could not validate the order for expedite.'; return; }
         }
 
         console.info('[OCC LWC] Invoking Apex', { accountId: this.recordId, orderId: event.detail.orderId, requestId: event.detail.requestId });

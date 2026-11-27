@@ -1,5 +1,6 @@
 import { LightningElement, api } from 'lwc';
 import requestExpedite from '@salesforce/apex/OrderCommandController.requestExpedite';
+import getOrderForAccount from '@salesforce/apex/OrderCommandController.getOrderForAccount';
 import { isValidOrderSelectedDetail, isValidExpeditionRequestedDetail } from './eventValidation';
 
 const ORDER_PIPELINE_URL =
@@ -8,6 +9,8 @@ const ORDER_PIPELINE_URL =
 export default class OrderCommandCenter extends LightningElement {
     @api recordId;
     selectedOrder;
+    state = { v: 1, selectedOrderId: null, expedite: { requestId: null, status: 'idle', caseId: null, error: null }, orderPatch: null };
+    get pipelineProps() { return { v: 1, recordId: this.recordId, selectedOrderId: this.state.selectedOrderId, expedite: this.state.expedite, orderPatch: this.state.orderPatch }; }
     expediteResult;
     expediteError;
     isExpediteLoading = false;
@@ -28,8 +31,8 @@ export default class OrderCommandCenter extends LightningElement {
         console.info('[OCC LWC] Attaching embedding listeners', embedding);
         embedding.addEventListener('sf-embedding.component.ready', this.handleEmbeddingReady);
         embedding.addEventListener('sf-embedding.component.error', this.handleEmbeddingError);
-        embedding.addEventListener('order.selected', this.handleOrderSelected);
-        embedding.addEventListener('expedite.requested', this.handleExpediteRequested);
+        embedding.addEventListener('orderselected', this.handleOrderSelected);
+        embedding.addEventListener('expeditionrequested', this.handleExpediteRequested);
         this.embeddingListenerAttached = true;
         this.embeddingDiagnostic = 'Listeners attached; waiting for handshake.';
         console.info('[OCC LWC] Listeners attached');
@@ -40,8 +43,8 @@ export default class OrderCommandCenter extends LightningElement {
         if (embedding && this.embeddingListenerAttached) {
             embedding.removeEventListener('sf-embedding.component.ready', this.handleEmbeddingReady);
             embedding.removeEventListener('sf-embedding.component.error', this.handleEmbeddingError);
-            embedding.removeEventListener('order.selected', this.handleOrderSelected);
-            embedding.removeEventListener('expedite.requested', this.handleExpediteRequested);
+            embedding.removeEventListener('orderselected', this.handleOrderSelected);
+            embedding.removeEventListener('expeditionrequested', this.handleExpediteRequested);
         }
         this.embeddingListenerAttached = false;
     }
@@ -49,12 +52,16 @@ export default class OrderCommandCenter extends LightningElement {
     handleEmbeddingReady = (event) => { console.info('[OCC LWC] Embedding READY', event.detail); this.embeddingReady = true; this.embeddingDiagnostic = 'Embedding handshake completed.'; };
     handleEmbeddingError = (event) => { console.error('[OCC LWC] Embedding ERROR', event.detail); this.embeddingDiagnostic = 'Embedding error: ' + JSON.stringify(event.detail); this.expediteError = this.embeddingDiagnostic; };
 
-    handleOrderSelected = (event) => {
-        console.info('[OCC LWC] order.selected received', event.detail);
-        if (!isValidOrderSelectedDetail(event.detail)) { console.error('[OCC LWC] Invalid order.selected payload', event.detail); this.embeddingDiagnostic = 'order.selected payload validation failed.'; return; }
-        this.selectedOrder = { ...event.detail };
-        this.expediteResult = undefined;
-        this.expediteError = undefined;
+    handleOrderSelected = async (event) => {
+        const orderId = event.detail?.orderId;
+        if (!orderId || !/^[a-zA-Z0-9]{15}$|^[a-zA-Z0-9]{18}$/.test(orderId)) { this.embeddingDiagnostic = 'orderselected payload validation failed.'; return; }
+        try {
+            const order = await getOrderForAccount({ accountId: this.recordId, orderId });
+            this.selectedOrder = { orderId, orderName: order?.Name ?? 'Selected order', status: order?.Status__c ?? 'Draft', priority: order?.Priority__c ?? 'Normal', riskLevel: order?.Risk_Level__c ?? 'Low' };
+            this.state = { ...this.state, selectedOrderId: orderId };
+            this.expediteResult = undefined;
+            this.expediteError = undefined;
+        } catch (error) { this.expediteError = 'Could not validate or select that order.'; }
     };
 
     handleExpediteRequested = async (event) => {
@@ -96,6 +103,7 @@ export default class OrderCommandCenter extends LightningElement {
             console.info('[OCC LWC] Apex SUCCESS', result);
             this.expediteResult = result;
             this.selectedOrder = { ...this.selectedOrder, priority: result.priority };
+            this.state = { ...this.state, expedite: { requestId: event.detail.requestId, status: 'done', caseId: result.caseId, error: null }, orderPatch: { orderId: event.detail.orderId, priority: result.priority } };
 
             const embedding = this.refs?.pipeline;
             embedding?.dispatchEvent(new CustomEvent('expedite.completed', {

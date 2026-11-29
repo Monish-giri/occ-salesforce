@@ -19,9 +19,16 @@ export function useHostState() {
     let unsubscribe: (() => void) | undefined;
     (async () => {
       try {
+        console.info("[OCC React] Initializing View SDK");
         const view = await createViewSDK();
+        console.info("[OCC React] View SDK initialized", { viewAvailable: !!view, getUiStateAvailable: typeof view?.getUiState === "function" });
         const ui = view?.getUiState?.();
-        if (cancelled || !ui) return;
+        if (cancelled) return;
+        if (!ui) {
+          console.warn("[OCC React] View SDK initialized, but UI state is unavailable");
+          return;
+        }
+        console.info("[OCC React] Host UI state available", { propsAvailable: !!ui.state?.props, subscribeAvailable: typeof ui.subscribe === "function" });
         viewRef.current = view;
         setProps(ui.state?.props ?? {});
         unsubscribe = ui.subscribe((next) => {

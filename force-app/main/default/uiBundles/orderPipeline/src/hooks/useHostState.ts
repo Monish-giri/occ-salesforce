@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import "@salesforce/platform-sdk/ui-embedding";
 import { createViewSDK } from "@salesforce/platform-sdk/view";
 
 export type OCCHostProps = {

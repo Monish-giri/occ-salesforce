@@ -15,6 +15,7 @@ export default class OrderCommandCenter extends LightningElement {
     expediteError;
     isExpediteLoading = false;
     embeddingListenerAttached = false;
+    messageDiagnosticAttached = false;
     embeddingReady = false;
     embeddingDiagnostic = 'Waiting for embedding handshake…';
 
@@ -25,6 +26,11 @@ export default class OrderCommandCenter extends LightningElement {
     }
 
     renderedCallback() {
+        if (!this.messageDiagnosticAttached) {
+            window.addEventListener('message', this.handleWindowMessage);
+            this.messageDiagnosticAttached = true;
+            console.info('[OCC LWC] Passive window message diagnostic attached');
+        }
         if (this.embeddingListenerAttached) return;
         const embedding = this.refs?.pipeline;
         if (!embedding) return;
@@ -38,7 +44,18 @@ export default class OrderCommandCenter extends LightningElement {
         console.info('[OCC LWC] Listeners attached');
     }
 
+    handleWindowMessage = (event) => {
+        let dataPreview;
+        try { dataPreview = typeof event.data === 'string' ? event.data.slice(0, 500) : JSON.stringify(event.data)?.slice(0, 500); }
+        catch (error) { dataPreview = '[unserializable message data]'; }
+        console.info('[OCC Window Message]', { origin: event.origin, dataPreview });
+    };
+
     disconnectedCallback() {
+        if (this.messageDiagnosticAttached) {
+            window.removeEventListener('message', this.handleWindowMessage);
+            this.messageDiagnosticAttached = false;
+        }
         const embedding = this.refs?.pipeline;
         if (embedding && this.embeddingListenerAttached) {
             embedding.removeEventListener('sf-embedding.component.ready', this.handleEmbeddingReady);

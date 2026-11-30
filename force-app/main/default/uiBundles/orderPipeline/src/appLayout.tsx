@@ -1,6 +1,4 @@
-import { Outlet, Link, useLocation } from 'react-router';
-import { getAllRoutes } from './router-utils';
-import { useState } from 'react';
+import { Outlet } from 'react-router';
 
 export default function AppLayout() {
   return <Outlet />;

@@ -20,7 +20,10 @@ export function useHostState() {
     (async () => {
       try {
         console.info("[OCC React] Initializing View SDK");
-        const view = await createViewSDK();
+        const sdkTimeout = new Promise<never>((_, reject) => {
+          setTimeout(() => reject(new Error("View SDK initialization timed out after 8 seconds")), 8000);
+        });
+        const view = await Promise.race([createViewSDK(), sdkTimeout]);
         console.info("[OCC React] View SDK initialized", { viewAvailable: !!view, getUiStateAvailable: typeof view?.getUiState === "function" });
         const ui = view?.getUiState?.();
         if (cancelled) return;

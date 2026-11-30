@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import "@salesforce/platform-sdk/ui-embedding";
-import { createViewSDK } from "@salesforce/platform-sdk/view";
+import { getViewSDK } from "@salesforce/platform-sdk";
 
 export type OCCHostProps = {
   v?: number;
@@ -12,7 +12,7 @@ export type OCCHostProps = {
 
 export function useHostState() {
   const [props, setProps] = useState<OCCHostProps | null>(null);
-  const viewRef = useRef<Awaited<ReturnType<typeof createViewSDK>> | null>(null);
+  const viewRef = useRef<Awaited<ReturnType<typeof getViewSDK>> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -20,10 +20,7 @@ export function useHostState() {
     (async () => {
       try {
         console.info("[OCC React] Initializing View SDK");
-        const sdkTimeout = new Promise<never>((_, reject) => {
-          setTimeout(() => reject(new Error("View SDK initialization timed out after 8 seconds")), 8000);
-        });
-        const view = await Promise.race([createViewSDK(), sdkTimeout]);
+        const view = await getViewSDK();
         console.info("[OCC React] View SDK initialized", { viewAvailable: !!view, getUiStateAvailable: typeof view?.getUiState === "function" });
         const ui = view?.getUiState?.();
         if (cancelled) return;

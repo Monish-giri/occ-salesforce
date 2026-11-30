@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createViewSDK } from '@salesforce/platform-sdk/view';
 
+// Share the SDK initialization promise across React StrictMode effect re-mounts.
+let viewSDKPromise: ReturnType<typeof createViewSDK> | null = null;
+function initViewSDK() {
+  if (!viewSDKPromise) viewSDKPromise = createViewSDK();
+  return viewSDKPromise;
+}
+
 export type OCCHostProps = {
   v?: number;
   recordId?: string;
@@ -28,7 +35,7 @@ export function useHostState() {
       }
     }, 10000);
 
-    createViewSDK().then((sdk) => {
+    initViewSDK().then((sdk) => {
       if (diagnosticTimer) clearTimeout(diagnosticTimer);
       console.info('[OCC React] createViewSDK() resolved', {
         elapsedMs: Date.now() - startedAt,

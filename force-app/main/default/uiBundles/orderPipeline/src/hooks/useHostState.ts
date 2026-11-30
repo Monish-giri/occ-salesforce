@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getViewSDK } from '@salesforce/platform-sdk';
+import { createViewSDK } from '@salesforce/platform-sdk/view';
 
 export type OCCHostProps = {
   v?: number;
@@ -11,7 +11,7 @@ export type OCCHostProps = {
 
 export function useHostState() {
   const [props, setProps] = useState<OCCHostProps | null>(null);
-  const viewRef = useRef<Awaited<ReturnType<typeof getViewSDK>> | null>(null);
+  const viewRef = useRef<Awaited<ReturnType<typeof createViewSDK>> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -19,7 +19,7 @@ export function useHostState() {
     const startedAt = Date.now();
     let diagnosticTimer: ReturnType<typeof setTimeout> | undefined;
 
-    console.info('[OCC React] Calling getViewSDK()', { startedAt });
+    console.info('[OCC React] Calling createViewSDK()', { startedAt });
     diagnosticTimer = setTimeout(() => {
       if (!cancelled) {
         console.warn('[OCC React] getViewSDK() still pending after 10 seconds', {

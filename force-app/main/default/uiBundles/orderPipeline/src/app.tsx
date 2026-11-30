@@ -1,4 +1,3 @@
-import '@salesforce/platform-sdk/ui-embedding';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { routes } from '@/routes';
 import { StrictMode } from 'react';
@@ -16,7 +15,7 @@ console.info('[OCC React] Runtime environment snapshot', {
 
 const rawBasePath = sfdcEnv?.basePath;
 const basename =
-  typeof rawBasePath === 'string' ? rawBasePath.replace(/\/+$/, '') : undefined;
+  typeof rawBasePath === 'string' ? rawBasePath.replace(/\\/+$/, '') : undefined;
 const router = createBrowserRouter(routes, { basename });
 
 createRoot(document.getElementById('root')!).render(

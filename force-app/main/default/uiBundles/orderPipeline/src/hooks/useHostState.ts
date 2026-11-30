@@ -20,7 +20,9 @@ export function useHostState() {
     (async () => {
       try {
         console.info("[OCC React] Initializing View SDK");
-        const view = await getViewSDK();
+        const sdkPromise = getViewSDK();
+        console.info("[OCC React] getViewSDK() invoked; awaiting bootstrap");
+        const view = await Promise.race([sdkPromise, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("getViewSDK bootstrap wait exceeded 5 seconds")), 5000))]);
         console.info("[OCC React] View SDK initialized", { viewAvailable: !!view, getUiStateAvailable: typeof view?.getUiState === "function" });
         const ui = view?.getUiState?.();
         if (cancelled) return;

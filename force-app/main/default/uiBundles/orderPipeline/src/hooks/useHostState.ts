@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createViewSDK } from "@salesforce/platform-sdk/view";
+import { getViewSDK } from '@salesforce/platform-sdk';
 
 export type OCCHostProps = {
   v?: number;
@@ -11,72 +11,52 @@ export type OCCHostProps = {
 
 export function useHostState() {
   const [props, setProps] = useState<OCCHostProps | null>(null);
-  const viewRef = useRef<Awaited<ReturnType<typeof createViewSDK>> | null>(null);
+  const viewRef = useRef<Awaited<ReturnType<typeof getViewSDK>> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;
-    const diagnosticTimer = window.setTimeout(() => {
-      console.warn("[OCC React] View SDK initialization is still pending after 3 seconds");
-    }, 3000);
 
-    (async () => {
-      try {
-        console.info("[OCC React] Initializing View SDK with createViewSDK()");
-        const view = await createViewSDK();
-        window.clearTimeout(diagnosticTimer);
-        console.info("[OCC React] View SDK initialized; returned SDK snapshot", {
-          viewAvailable: !!view,
-          sdkKeys: view && typeof view === "object" ? Object.keys(view) : [],
-          getUiStateAvailable: typeof view?.getUiState === "function",
-          dispatchEventAvailable: typeof view?.dispatchEvent === "function"
-        });
+    console.info('[OCC React] Calling getViewSDK()');
+    getViewSDK().then((sdk) => {
+      if (cancelled) return;
+      console.info('[OCC React] getViewSDK() resolved', {
+        sdkAvailable: !!sdk,
+        getUiStateAvailable: typeof sdk?.getUiState === 'function',
+        dispatchEventAvailable: typeof sdk?.dispatchEvent === 'function'
+      });
 
-        if (cancelled) return;
-        const ui = view?.getUiState?.();
-        console.info("[OCC React] getUiState() result", {
-          uiStateAvailable: !!ui,
-          uiKeys: ui && typeof ui === "object" ? Object.keys(ui) : [],
-          stateAvailable: !!ui?.state,
-          propsAvailable: !!ui?.state?.props,
-          subscribeAvailable: typeof ui?.subscribe === "function"
-        });
-        if (!ui) {
-          console.warn("[OCC React] View SDK returned no UI state; host state unavailable");
-          return;
-        }
-
-        viewRef.current = view;
-        setProps(ui.state?.props ?? {});
-        if (typeof ui.subscribe === "function") {
-          unsubscribe = ui.subscribe((next) => {
-            if (!cancelled) {
-              console.info("[OCC React] Host UI state snapshot received", {
-                propsAvailable: !!next?.props,
-                propsKeys: next?.props && typeof next.props === "object" ? Object.keys(next.props) : []
-              });
-              setProps(next?.props ?? {});
-            }
-          });
-        } else {
-          console.warn("[OCC React] UI state subscription unavailable");
-        }
-      } catch (error) {
-        window.clearTimeout(diagnosticTimer);
-        console.warn("[OCC React] View SDK initialization failed", error);
+      const ui = sdk.getUiState?.();
+      if (!ui) {
+        console.warn('[OCC React] SDK resolved, but getUiState() returned no state');
+        return;
       }
-    })();
+
+      console.info('[OCC React] UI state acquired', {
+        props: ui.state?.props,
+        subscribeAvailable: typeof ui.subscribe === 'function'
+      });
+      viewRef.current = sdk;
+      setProps(ui.state?.props ?? {});
+      unsubscribe = ui.subscribe((next) => {
+        if (!cancelled) {
+          console.info('[OCC React] Host props update received', next?.props);
+          setProps(next?.props ?? {});
+        }
+      });
+    }).catch((error) => {
+      console.error('[OCC React] getViewSDK() rejected', error);
+    });
 
     return () => {
       cancelled = true;
-      window.clearTimeout(diagnosticTimer);
       unsubscribe?.();
       viewRef.current = null;
     };
   }, []);
 
   const emit = useCallback((type: string, detail: unknown) => {
-    console.info("[OCC React] Dispatching host event", type);
+    console.info('[OCC React] Dispatching host event', type, detail);
     return viewRef.current?.dispatchEvent?.(new CustomEvent(type, { detail, bubbles: true }));
   }, []);
 

@@ -55,7 +55,7 @@ export default class OrderCommandCenter extends LightningElement {
         } catch (error) {
             dataPreview = '[unserializable message data: ' + (error?.message || 'unknown error') + ']';
         }
-        console.info('[OCC Window Message Snapshot]', { origin: event.origin, dataType, dataKeys, dataPreview });
+        console.info('[OCC Window Message Snapshot] origin=' + String(event.origin) + ' dataType=' + String(dataType) + ' dataKeys=' + String(dataKeys) + ' dataPreview=' + String(dataPreview));
     };
 
     disconnectedCallback() {

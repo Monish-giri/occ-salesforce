@@ -46,9 +46,16 @@ export default class OrderCommandCenter extends LightningElement {
 
     handleWindowMessage = (event) => {
         let dataPreview;
-        try { dataPreview = typeof event.data === 'string' ? event.data.slice(0, 500) : JSON.stringify(event.data)?.slice(0, 500); }
-        catch (error) { dataPreview = '[unserializable message data]'; }
-        console.info('[OCC Window Message]', { origin: event.origin, dataPreview });
+        let dataKeys;
+        let dataType;
+        try {
+            dataType = typeof event.data;
+            dataKeys = event.data && typeof event.data === 'object' ? Object.keys(event.data) : [];
+            dataPreview = typeof event.data === 'string' ? event.data.slice(0, 1000) : JSON.stringify(event.data)?.slice(0, 1000);
+        } catch (error) {
+            dataPreview = '[unserializable message data: ' + (error?.message || 'unknown error') + ']';
+        }
+        console.info('[OCC Window Message Snapshot]', { origin: event.origin, dataType, dataKeys, dataPreview });
     };
 
     disconnectedCallback() {

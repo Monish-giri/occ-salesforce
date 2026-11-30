@@ -16,23 +16,38 @@ export function useHostState() {
   useEffect(() => {
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;
+    const startedAt = Date.now();
+    let diagnosticTimer: ReturnType<typeof setTimeout> | undefined;
 
-    console.info('[OCC React] Calling getViewSDK()');
+    console.info('[OCC React] Calling getViewSDK()', { startedAt });
+    diagnosticTimer = setTimeout(() => {
+      if (!cancelled) {
+        console.warn('[OCC React] getViewSDK() still pending after 10 seconds', {
+          elapsedMs: Date.now() - startedAt
+        });
+      }
+    }, 10000);
+
     getViewSDK().then((sdk) => {
-      if (cancelled) return;
+      if (diagnosticTimer) clearTimeout(diagnosticTimer);
       console.info('[OCC React] getViewSDK() resolved', {
+        elapsedMs: Date.now() - startedAt,
         sdkAvailable: !!sdk,
         getUiStateAvailable: typeof sdk?.getUiState === 'function',
         dispatchEventAvailable: typeof sdk?.dispatchEvent === 'function'
       });
+      if (cancelled) return;
 
       const ui = sdk.getUiState?.();
       if (!ui) {
-        console.warn('[OCC React] SDK resolved, but getUiState() returned no state');
+        console.warn('[OCC React] SDK resolved, but getUiState() returned no state', {
+          elapsedMs: Date.now() - startedAt
+        });
         return;
       }
 
       console.info('[OCC React] UI state acquired', {
+        elapsedMs: Date.now() - startedAt,
         props: ui.state?.props,
         subscribeAvailable: typeof ui.subscribe === 'function'
       });
@@ -45,13 +60,19 @@ export function useHostState() {
         }
       });
     }).catch((error) => {
-      console.error('[OCC React] getViewSDK() rejected', error);
+      if (diagnosticTimer) clearTimeout(diagnosticTimer);
+      console.error('[OCC React] getViewSDK() rejected', {
+        elapsedMs: Date.now() - startedAt,
+        error
+      });
     });
 
     return () => {
       cancelled = true;
+      if (diagnosticTimer) clearTimeout(diagnosticTimer);
       unsubscribe?.();
       viewRef.current = null;
+      console.info('[OCC React] Host SDK effect cleanup');
     };
   }, []);
 

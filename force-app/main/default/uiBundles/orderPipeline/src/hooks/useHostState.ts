@@ -17,44 +17,60 @@ export function useHostState() {
   useEffect(() => {
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;
+    const diagnosticTimer = window.setTimeout(() => {
+      console.warn("[OCC React] View SDK initialization is still pending after 3 seconds");
+    }, 3000);
 
     (async () => {
       try {
         console.info("[OCC React] Initializing View SDK with createViewSDK()");
         const view = await createViewSDK();
-        console.info("[OCC React] View SDK initialized", {
+        window.clearTimeout(diagnosticTimer);
+        console.info("[OCC React] View SDK initialized; returned SDK snapshot", {
           viewAvailable: !!view,
-          getUiStateAvailable: typeof view?.getUiState === "function"
+          sdkKeys: view && typeof view === "object" ? Object.keys(view) : [],
+          getUiStateAvailable: typeof view?.getUiState === "function",
+          dispatchEventAvailable: typeof view?.dispatchEvent === "function"
         });
 
         if (cancelled) return;
         const ui = view?.getUiState?.();
+        console.info("[OCC React] getUiState() result", {
+          uiStateAvailable: !!ui,
+          uiKeys: ui && typeof ui === "object" ? Object.keys(ui) : [],
+          stateAvailable: !!ui?.state,
+          propsAvailable: !!ui?.state?.props,
+          subscribeAvailable: typeof ui?.subscribe === "function"
+        });
         if (!ui) {
-          console.warn("[OCC React] View SDK returned no UI state; standalone mode");
+          console.warn("[OCC React] View SDK returned no UI state; host state unavailable");
           return;
         }
 
-        console.info("[OCC React] Host UI state available", {
-          propsAvailable: !!ui.state?.props,
-          subscribeAvailable: typeof ui.subscribe === "function"
-        });
         viewRef.current = view;
         setProps(ui.state?.props ?? {});
         if (typeof ui.subscribe === "function") {
           unsubscribe = ui.subscribe((next) => {
             if (!cancelled) {
-              console.info("[OCC React] Host UI state snapshot received");
+              console.info("[OCC React] Host UI state snapshot received", {
+                propsAvailable: !!next?.props,
+                propsKeys: next?.props && typeof next.props === "object" ? Object.keys(next.props) : []
+              });
               setProps(next?.props ?? {});
             }
           });
+        } else {
+          console.warn("[OCC React] UI state subscription unavailable");
         }
       } catch (error) {
-        console.warn("[OCC React] View SDK initialization failed; standalone mode", error);
+        window.clearTimeout(diagnosticTimer);
+        console.warn("[OCC React] View SDK initialization failed", error);
       }
     })();
 
     return () => {
       cancelled = true;
+      window.clearTimeout(diagnosticTimer);
       unsubscribe?.();
       viewRef.current = null;
     };

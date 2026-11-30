@@ -22,15 +22,15 @@ export function useHostState() {
     console.info('[OCC React] Calling createViewSDK()', { startedAt });
     diagnosticTimer = setTimeout(() => {
       if (!cancelled) {
-        console.warn('[OCC React] getViewSDK() still pending after 10 seconds', {
+        console.warn('[OCC React] createViewSDK() still pending after 10 seconds', {
           elapsedMs: Date.now() - startedAt
         });
       }
     }, 10000);
 
-    getViewSDK().then((sdk) => {
+    createViewSDK().then((sdk) => {
       if (diagnosticTimer) clearTimeout(diagnosticTimer);
-      console.info('[OCC React] getViewSDK() resolved', {
+      console.info('[OCC React] createViewSDK() resolved', {
         elapsedMs: Date.now() - startedAt,
         sdkAvailable: !!sdk,
         getUiStateAvailable: typeof sdk?.getUiState === 'function',
@@ -61,7 +61,7 @@ export function useHostState() {
       });
     }).catch((error) => {
       if (diagnosticTimer) clearTimeout(diagnosticTimer);
-      console.error('[OCC React] getViewSDK() rejected', {
+      console.error('[OCC React] createViewSDK() rejected', {
         elapsedMs: Date.now() - startedAt,
         error
       });

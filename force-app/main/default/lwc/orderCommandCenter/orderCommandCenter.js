@@ -26,9 +26,6 @@ export default class OrderCommandCenter extends LightningElement {
     expedite: { requestId: null, status: "idle", caseId: null, error: null },
     orderPatch: null
   };
-  get recordType() {
-    return this.isCaseRecord ? "Case" : this.isAccountRecord ? "Account" : "Unsupported";
-  }
   get isCaseRecord() {
     return this.recordId?.startsWith("500") === true;
   }
@@ -85,13 +82,13 @@ export default class OrderCommandCenter extends LightningElement {
   }
 
   renderedCallback() {
-    if (!this.messageDiagnosticAttached) {
+    const embedding = this.refs?.pipeline;
+    const caseEmbedding = this.refs?.caseTracker;
+    if (embedding && !this.messageDiagnosticAttached) {
       window.addEventListener("message", this.handleWindowMessage);
       this.messageDiagnosticAttached = true;
       console.info("[OCC LWC] Passive window message diagnostic attached");
     }
-    const embedding = this.refs?.pipeline;
-    const caseEmbedding = this.refs?.caseTracker;
     if (!embedding && !caseEmbedding) return;
     if (embedding && !this.embeddingListenerAttached) {
       console.info("[OCC LWC] Attaching order pipeline listeners", embedding);

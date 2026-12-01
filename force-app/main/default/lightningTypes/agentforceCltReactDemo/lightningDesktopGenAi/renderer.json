@@ -1,4 +1,9 @@
 {
-  "type": "component",
-  "definition": "c/agentforceCltReactRenderer"
+  "renderer": {
+    "componentOverrides": {
+      "$": {
+        "definition": "c/agentforceCltReactRenderer"
+      }
+    }
+  }
 }

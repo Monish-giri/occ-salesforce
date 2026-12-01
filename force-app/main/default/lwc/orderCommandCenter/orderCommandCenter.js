@@ -62,6 +62,7 @@ export default class OrderCommandCenter extends LightningElement {
   isExpediteLoading = false;
   embeddingListenerAttached = false;
   caseEmbeddingListenerAttached = false;
+  caseTrackerError = null;
   messageDiagnosticAttached = false;
   embeddingReady = false;
   embeddingDiagnostic = "Waiting for embedding handshake…";
@@ -194,10 +195,12 @@ export default class OrderCommandCenter extends LightningElement {
 
   handleCaseReady = (event) => {
     console.info("[OCC LWC] Case SLA embedding READY", event.detail);
+    this.caseTrackerError = null;
   };
 
   handleCaseEmbeddingError = (event) => {
     console.error("[OCC LWC] Case SLA embedding ERROR", event.detail);
+    this.caseTrackerError = event.detail?.message || event.detail?.code || "The external Case SLA app could not be loaded.";
     this.dispatchEvent(new ShowToastEvent({
       title: "Case SLA Tracker could not load",
       message: event.detail?.message || event.detail?.code || "Check the trusted URL and external app hosting configuration.",

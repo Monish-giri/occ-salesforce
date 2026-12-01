@@ -65,7 +65,6 @@ export default class OrderCommandCenter extends LightningElement {
   isExpediteLoading = false;
   embeddingListenerAttached = false;
   caseEmbeddingListenerAttached = false;
-  caseEmbeddingListenerAttached = false;
   messageDiagnosticAttached = false;
   embeddingReady = false;
   embeddingDiagnostic = "Waiting for embedding handshake…";
@@ -97,18 +96,18 @@ export default class OrderCommandCenter extends LightningElement {
     if (embedding && !this.embeddingListenerAttached) {
       console.info("[OCC LWC] Attaching order pipeline listeners", embedding);
       embedding.addEventListener(
-      "sf-embedding.component.ready",
-      this.handleEmbeddingReady
-    );
+        "sf-embedding.component.ready",
+        this.handleEmbeddingReady
+      );
       embedding.addEventListener(
-      "sf-embedding.component.error",
-      this.handleEmbeddingError
-    );
+        "sf-embedding.component.error",
+        this.handleEmbeddingError
+      );
       embedding.addEventListener("orderselected", this.handleOrderSelected);
       embedding.addEventListener(
-      "expeditionrequested",
-      this.handleExpediteRequested
-    );
+        "expeditionrequested",
+        this.handleExpediteRequested
+      );
       this.embeddingListenerAttached = true;
       this.embeddingDiagnostic = "Listeners attached; waiting for handshake.";
       console.info("[OCC LWC] Order pipeline listeners attached");

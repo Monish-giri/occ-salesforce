@@ -1,6 +1,4 @@
 {
-  "$": {
-    "type": "component",
-    "definition": "c/agentforceCltReactRenderer"
-  }
+  "type": "component",
+  "definition": "c/agentforceCltReactRenderer"
 }

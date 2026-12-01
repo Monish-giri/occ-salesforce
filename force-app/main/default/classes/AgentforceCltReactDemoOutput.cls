@@ -1,3 +1,4 @@
+@JsonAccess(serializable='always' deserializable='always')
 global class AgentforceCltReactDemoOutput {
     @AuraEnabled
     @InvocableVariable(label='Title')

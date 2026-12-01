@@ -84,7 +84,7 @@ export default class OrderCommandCenter extends LightningElement {
   renderedCallback() {
     const embedding = this.refs?.pipeline;
     const caseEmbedding = this.refs?.caseTracker;
-    if (embedding && !this.messageDiagnosticAttached) {
+    if ((embedding || caseEmbedding) && !this.messageDiagnosticAttached) {
       window.addEventListener("message", this.handleWindowMessage);
       this.messageDiagnosticAttached = true;
       console.info("[OCC LWC] Passive window message diagnostic attached");

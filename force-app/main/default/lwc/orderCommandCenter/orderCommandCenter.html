@@ -43,6 +43,9 @@
                 <template lwc:else>
                     <div role="status" class="slds-p-around_medium">Loading Case details…</div>
                 </template>
+                <template lwc:if={caseTrackerError}>
+                    <div role="alert" class="slds-notify slds-notify_alert slds-alert_error slds-m-top_small">{caseTrackerError}</div>
+                </template>
             </template>
             <template lwc:elseif={isUnsupportedRecord}>
                 <div class="slds-notify slds-notify_alert slds-alert_warning" role="status">

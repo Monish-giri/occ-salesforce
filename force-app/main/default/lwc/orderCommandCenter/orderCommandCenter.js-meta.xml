@@ -3,7 +3,7 @@
     <apiVersion>67.0</apiVersion>
     <isExposed>true</isExposed>
     <masterLabel>Order Command Center</masterLabel>
-    <description>Account-page shell for the OCC React order pipeline and external fulfilment tracker.</description>
+    <description>Record-aware shell: Account displays the OCC Order Pipeline UI Bundle; Case displays the externally hosted SLA Tracker.</description>
     <targets>
         <target>lightning__RecordPage</target>
     </targets>
@@ -11,6 +11,7 @@
         <targetConfig targets="lightning__RecordPage">
             <objects>
                 <object>Account</object>
+                <object>Case</object>
             </objects>
         </targetConfig>
     </targetConfigs>

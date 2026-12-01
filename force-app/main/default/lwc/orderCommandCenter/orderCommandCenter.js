@@ -14,7 +14,7 @@ import { createSelectedOrder } from "./orderSummary";
 const ORDER_PIPELINE_URL =
   "https://orgfarm-d69e3c2a3c-dev-ed--c.develop.my.salesforce.app/app/c__orderPipeline";
 const CASE_SLA_APP_URL =
-  "https://lambent-nasturtium-fc6c74.netlify.app";
+  "https://lambent-nasturtium-fc6c74.netlify.app"; // Reference demo URL; replace with a deployment you control.
 
 export default class OrderCommandCenter extends LightningElement {
   @api recordId;
@@ -210,7 +210,10 @@ export default class OrderCommandCenter extends LightningElement {
     this.embeddingReady = true;
     this.embeddingDiagnostic = "Embedding handshake completed.";
   };
-  handleCaseEscalate = async () => {
+  handleCaseEscalate = async (event) => {
+    // The sample guest sends caseNumber; do not trust it as record identity.
+    // The wrapper always updates its own current recordId.
+    if (!this.isCaseRecord || !this.caseRecord) return;
     try {
       await updateRecord({
         fields: {

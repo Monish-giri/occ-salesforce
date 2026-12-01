@@ -1,0 +1,15 @@
+<template>
+    <section class="demo-shell">
+        <div class="heading">{title}</div>
+        <p>{message}</p>
+        <template if:true={hasAppUrl}>
+            <lightning-ui-embedding src={embeddingUrl} title="React CLT demonstration" height="360px"></lightning-ui-embedding>
+        </template>
+        <template if:false={hasAppUrl}>
+            <div class="placeholder">
+                <p><strong>React bundle URL not configured.</strong></p>
+                <p>Publish the UI Bundle, then provide its full Salesforce app URL in the action output.</p>
+            </div>
+        </template>
+    </section>
+</template>

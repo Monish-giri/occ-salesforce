@@ -1,0 +1,17 @@
+.demo-shell {
+    border: 1px solid #d8dde6;
+    border-radius: 0.75rem;
+    padding: 1rem;
+    background: #fff;
+}
+.heading {
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+}
+.placeholder {
+    border: 1px dashed #9aa5b1;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    background: #f8f9fb;
+}

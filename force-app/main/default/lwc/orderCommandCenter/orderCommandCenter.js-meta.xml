@@ -12,7 +12,6 @@
             <objects>
                 <object>Account</object>
                 <object>Case</object>
-                <object>Case</object>
             </objects>
         </targetConfig>
     </targetConfigs>

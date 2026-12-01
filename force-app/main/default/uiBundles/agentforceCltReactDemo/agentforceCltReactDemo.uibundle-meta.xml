@@ -4,4 +4,5 @@
     <description>React UI Bundle experiment for rendering within an Agentforce Custom Lightning Type.</description>
     <isActive>true</isActive>
     <version>1</version>
+    <target>CustomApplication</target>
 </UIBundle>

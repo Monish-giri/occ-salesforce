@@ -82,26 +82,26 @@ export default class OrderCommandCenter extends LightningElement {
   }
 
   renderedCallback() {
-    const embedding = this.refs?.pipeline;
-    const caseEmbedding = this.refs?.caseTracker;
-    if ((embedding || caseEmbedding) && !this.messageDiagnosticAttached) {
+    const pipeline = this.refs?.pipeline;
+    const caseTracker = this.refs?.caseTracker;
+
+    if ((pipeline || caseTracker) && !this.messageDiagnosticAttached) {
       window.addEventListener("message", this.handleWindowMessage);
       this.messageDiagnosticAttached = true;
       console.info("[OCC LWC] Passive window message diagnostic attached");
     }
-    if (!embedding && !caseEmbedding) return;
-    if (embedding && !this.embeddingListenerAttached) {
-      console.info("[OCC LWC] Attaching order pipeline listeners", embedding);
-      embedding.addEventListener(
+
+    if (pipeline && !this.embeddingListenerAttached) {
+      pipeline.addEventListener(
         "sf-embedding.component.ready",
         this.handleEmbeddingReady
       );
-      embedding.addEventListener(
+      pipeline.addEventListener(
         "sf-embedding.component.error",
         this.handleEmbeddingError
       );
-      embedding.addEventListener("orderselected", this.handleOrderSelected);
-      embedding.addEventListener(
+      pipeline.addEventListener("orderselected", this.handleOrderSelected);
+      pipeline.addEventListener(
         "expeditionrequested",
         this.handleExpediteRequested
       );
@@ -109,16 +109,18 @@ export default class OrderCommandCenter extends LightningElement {
       this.embeddingDiagnostic = "Listeners attached; waiting for handshake.";
       console.info("[OCC LWC] Order pipeline listeners attached");
     }
-    if (caseEmbedding && !this.caseEmbeddingListenerAttached) {
-      caseEmbedding.addEventListener(
+
+    if (caseTracker && !this.caseEmbeddingListenerAttached) {
+      caseTracker.addEventListener(
         "sf-embedding.component.ready",
         this.handleCaseReady
       );
-      caseEmbedding.addEventListener(
+      caseTracker.addEventListener(
         "sf-embedding.component.error",
-        this.handleEmbeddingError
+        this.handleCaseEmbeddingError
       );
       this.caseEmbeddingListenerAttached = true;
+      console.info("[OCC LWC] Case SLA tracker listeners attached");
     }
   }
 
@@ -183,7 +185,7 @@ export default class OrderCommandCenter extends LightningElement {
       );
       caseEmbedding.removeEventListener(
         "sf-embedding.component.error",
-        this.handleEmbeddingError
+        this.handleCaseEmbeddingError
       );
     }
     this.embeddingListenerAttached = false;
@@ -192,6 +194,15 @@ export default class OrderCommandCenter extends LightningElement {
 
   handleCaseReady = (event) => {
     console.info("[OCC LWC] Case SLA embedding READY", event.detail);
+  };
+
+  handleCaseEmbeddingError = (event) => {
+    console.error("[OCC LWC] Case SLA embedding ERROR", event.detail);
+    this.dispatchEvent(new ShowToastEvent({
+      title: "Case SLA Tracker could not load",
+      message: event.detail?.message || event.detail?.code || "Check the trusted URL and external app hosting configuration.",
+      variant: "error"
+    }));
   };
 
   handleEmbeddingReady = (event) => {

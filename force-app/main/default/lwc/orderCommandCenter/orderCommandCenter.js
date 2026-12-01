@@ -1,4 +1,10 @@
-import { LightningElement, api } from "lwc";
+import { LightningElement, api, wire } from "lwc";
+import { getRecord, getFieldValue, updateRecord } from "lightning/uiRecordApi";
+import { ShowToastEvent } from "lightning/platformShowToastEvent";
+import CASE_ID from "@salesforce/schema/Case.Id";
+import CASE_NUMBER from "@salesforce/schema/Case.CaseNumber";
+import CASE_PRIORITY from "@salesforce/schema/Case.Priority";
+import CASE_CREATED from "@salesforce/schema/Case.CreatedDate";
 import requestExpedite from "@salesforce/apex/OrderCommandController.requestExpedite";
 import getOrderForAccount from "@salesforce/apex/OrderCommandController.getOrderForAccount";
 import { isValidExpeditionRequestedDetail } from "./eventValidation";
@@ -7,23 +13,58 @@ import { createSelectedOrder } from "./orderSummary";
 
 const ORDER_PIPELINE_URL =
   "https://orgfarm-d69e3c2a3c-dev-ed--c.develop.my.salesforce.app/app/c__orderPipeline";
+const CASE_SLA_APP_URL =
+  "https://lambent-nasturtium-fc6c74.netlify.app";
 
 export default class OrderCommandCenter extends LightningElement {
   @api recordId;
   selectedOrder;
+  caseRecord;
   state = {
     v: 1,
     selectedOrderId: null,
     expedite: { requestId: null, status: "idle", caseId: null, error: null },
     orderPatch: null
   };
+  get recordType() {
+    return this.isCaseRecord ? "Case" : this.isAccountRecord ? "Account" : "Unsupported";
+  }
+  get isCaseRecord() {
+    return this.recordId?.startsWith("500") === true;
+  }
+  get isAccountRecord() {
+    return this.recordId?.startsWith("001") === true;
+  }
   get pipelineProps() {
     return createPipelineProps(this.recordId, this.state);
+  }
+  @wire(getRecord, {
+    recordId: "$caseRecordId",
+    fields: [CASE_NUMBER, CASE_PRIORITY, CASE_CREATED]
+  })
+  wiredCase({ data, error }) {
+    if (data) this.caseRecord = data;
+    if (error) console.error("[OCC LWC] Could not load Case context", error);
+  }
+  get caseRecordId() {
+    return this.isCaseRecord ? this.recordId : undefined;
+  }
+  get caseProps() {
+    if (!this.caseRecord) return undefined;
+    return {
+      caseNumber: getFieldValue(this.caseRecord, CASE_NUMBER),
+      priority: getFieldValue(this.caseRecord, CASE_PRIORITY),
+      createdDate: getFieldValue(this.caseRecord, CASE_CREATED)
+    };
+  }
+  get caseAppUrl() {
+    return CASE_SLA_APP_URL;
   }
   expediteResult;
   expediteError;
   isExpediteLoading = false;
   embeddingListenerAttached = false;
+  caseEmbeddingListenerAttached = false;
   messageDiagnosticAttached = false;
   embeddingReady = false;
   embeddingDiagnostic = "Waiting for embedding handshake…";
@@ -32,6 +73,15 @@ export default class OrderCommandCenter extends LightningElement {
     return this.recordId
       ? ORDER_PIPELINE_URL + "?accountId=" + encodeURIComponent(this.recordId)
       : ORDER_PIPELINE_URL;
+  }
+  get isOrderPipeline() {
+    return this.isAccountRecord;
+  }
+  get isCaseSlaTracker() {
+    return this.isCaseRecord;
+  }
+  get isUnsupportedRecord() {
+    return !this.isAccountRecord && !this.isCaseRecord;
   }
 
   renderedCallback() {
@@ -42,8 +92,10 @@ export default class OrderCommandCenter extends LightningElement {
     }
     if (this.embeddingListenerAttached) return;
     const embedding = this.refs?.pipeline;
-    if (!embedding) return;
-    console.info("[OCC LWC] Attaching embedding listeners", embedding);
+    const caseEmbedding = this.refs?.caseTracker;
+    if (!embedding && !caseEmbedding) return;
+    if (embedding && !this.embeddingListenerAttached) {
+      console.info("[OCC LWC] Attaching order pipeline listeners", embedding);
     embedding.addEventListener(
       "sf-embedding.component.ready",
       this.handleEmbeddingReady
@@ -57,9 +109,17 @@ export default class OrderCommandCenter extends LightningElement {
       "expeditionrequested",
       this.handleExpediteRequested
     );
-    this.embeddingListenerAttached = true;
-    this.embeddingDiagnostic = "Listeners attached; waiting for handshake.";
-    console.info("[OCC LWC] Listeners attached");
+      this.embeddingListenerAttached = true;
+      this.embeddingDiagnostic = "Listeners attached; waiting for handshake.";
+      console.info("[OCC LWC] Order pipeline listeners attached");
+    }
+    if (caseEmbedding && !this.caseEmbeddingListenerAttached) {
+      caseEmbedding.addEventListener(
+        "sf-embedding.component.error",
+        this.handleEmbeddingError
+      );
+      this.caseEmbeddingListenerAttached = true;
+    }
   }
 
   handleWindowMessage = (event) => {
@@ -100,6 +160,7 @@ export default class OrderCommandCenter extends LightningElement {
       this.messageDiagnosticAttached = false;
     }
     const embedding = this.refs?.pipeline;
+    const caseEmbedding = this.refs?.caseTracker;
     if (embedding && this.embeddingListenerAttached) {
       embedding.removeEventListener(
         "sf-embedding.component.ready",
@@ -115,7 +176,14 @@ export default class OrderCommandCenter extends LightningElement {
         this.handleExpediteRequested
       );
     }
+    if (caseEmbedding && this.caseEmbeddingListenerAttached) {
+      caseEmbedding.removeEventListener(
+        "sf-embedding.component.error",
+        this.handleEmbeddingError
+      );
+    }
     this.embeddingListenerAttached = false;
+    this.caseEmbeddingListenerAttached = false;
   }
 
   handleEmbeddingReady = (event) => {
@@ -123,6 +191,28 @@ export default class OrderCommandCenter extends LightningElement {
     this.embeddingReady = true;
     this.embeddingDiagnostic = "Embedding handshake completed.";
   };
+  handleCaseEscalate = async () => {
+    try {
+      await updateRecord({
+        fields: {
+          [CASE_ID.fieldApiName]: this.recordId,
+          [CASE_PRIORITY.fieldApiName]: "High"
+        }
+      });
+      this.dispatchEvent(new ShowToastEvent({
+        title: "Case escalated",
+        message: "Priority set to High.",
+        variant: "success"
+      }));
+    } catch (error) {
+      this.dispatchEvent(new ShowToastEvent({
+        title: "Could not escalate",
+        message: error?.body?.message || "The Case priority could not be updated.",
+        variant: "error"
+      }));
+    }
+  };
+
   handleEmbeddingError = (event) => {
     console.error("[OCC LWC] Embedding ERROR", event.detail);
     this.embeddingDiagnostic =

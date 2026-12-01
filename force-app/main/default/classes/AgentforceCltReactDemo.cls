@@ -9,7 +9,7 @@ public with sharing class AgentforceCltReactDemo {
             result.message = String.isBlank(demoRequest)
                 ? 'This is structured Apex output rendered by the experimental Custom Lightning Type.'
                 : 'Request received: ' + demoRequest + '. This is structured Apex output rendered by the experimental Custom Lightning Type.';
-            result.appUrl = '';
+            result.appUrl = 'https://orgfarm-d69e3c2a3c-dev-ed--c.develop.my.salesforce.app/app/c__agentforceCltReactDemo';
             result.payload = '{"source":"Agentforce CLT","status":"POC","records":[{"label":"Alpha","value":1},{"label":"Beta","value":2}]}';
             results.add(result);
         }

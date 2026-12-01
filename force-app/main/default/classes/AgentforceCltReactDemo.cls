@@ -1,12 +1,12 @@
 public with sharing class AgentforceCltReactDemo {
     public class DemoOutput {
-        @InvocableVariable(label='Title')
+        @AuraEnabled
         public String title;
-        @InvocableVariable(label='Message')
+        @AuraEnabled
         public String message;
-        @InvocableVariable(label='App URL')
+        @AuraEnabled
         public String appUrl;
-        @InvocableVariable(label='Payload JSON')
+        @AuraEnabled
         public String payload;
     }
 

@@ -30,14 +30,19 @@
                 <template lwc:if={expediteError}><div class="slds-box slds-theme_error slds-m-top_medium" role="alert">{expediteError}</div></template>
             </template>
             <template lwc:elseif={isCaseSlaTracker}>
-                <lightning-ui-embedding
-                    lwc:ref="caseTracker"
-                    src={caseAppUrl}
-                    props={caseProps}
-                    title="Case SLA Tracker"
-                    height="500px"
-                    onescalatecase={handleCaseEscalate}>
-                </lightning-ui-embedding>
+                <template lwc:if={caseProps}>
+                    <lightning-ui-embedding
+                        lwc:ref="caseTracker"
+                        src={caseAppUrl}
+                        props={caseProps}
+                        title="Case SLA Tracker"
+                        height="500px"
+                        onescalatecase={handleCaseEscalate}>
+                    </lightning-ui-embedding>
+                </template>
+                <template lwc:else>
+                    <div role="status" class="slds-p-around_medium">Loading Case details…</div>
+                </template>
             </template>
             <template lwc:elseif={isUnsupportedRecord}>
                 <div class="slds-notify slds-notify_alert slds-alert_warning" role="status">

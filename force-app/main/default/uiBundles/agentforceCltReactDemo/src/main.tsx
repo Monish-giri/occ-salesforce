@@ -189,8 +189,13 @@ function App() {
       embed.setContext(
         [
           {
-            name: "$Context.currentRecordId",
+            name: "selectedAccountId",
             value: selectedAccount.Id,
+            type: "Text"
+          },
+          {
+            name: "selectedAccountName",
+            value: selectedAccountName,
             type: "Text"
           }
         ],
@@ -242,8 +247,13 @@ function App() {
       embed.setContext(
         [
           {
-            name: "$Context.currentRecordId",
+            name: "selectedAccountId",
             value: selectedAccount.Id,
+            type: "Text"
+          },
+          {
+            name: "selectedAccountName",
+            value: selectedAccountName,
             type: "Text"
           }
         ],

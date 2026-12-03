@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createViewSDK } from '@salesforce/platform-sdk/view';
-import { recordApiCall } from '@/lib/apiTelemetry';
+import { recordApiCall, setOrgApiUsage, type ApexGovernorUsage, type OrgApiUsage } from '@/lib/apiTelemetry';
 
 // Share the SDK initialization promise across React StrictMode effect re-mounts.
 let viewSDKPromise: ReturnType<typeof createViewSDK> | null = null;
@@ -78,6 +78,7 @@ export function useHostState() {
     let unsubscribe: (() => void) | undefined;
     let removeHostStateListener: (() => void) | undefined;
     let removeApiTelemetryListener: (() => void) | undefined;
+    let removeOrgUsageListener: (() => void) | undefined;
     const startedAt = Date.now();
     let diagnosticTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -141,6 +142,7 @@ export function useHostState() {
             status?: 'Success' | 'Failed';
             durationMs?: number;
             detail?: string;
+            governorUsage?: ApexGovernorUsage;
           }>).detail;
           if (!detail || typeof detail.operation !== 'string') return;
           recordApiCall({
@@ -150,11 +152,25 @@ export function useHostState() {
             status: detail.status === 'Failed' ? 'Failed' : 'Success',
             durationMs: typeof detail.durationMs === 'number' ? detail.durationMs : 0,
             detail: typeof detail.detail === 'string' ? detail.detail : undefined,
+            governorUsage: detail.governorUsage,
           });
         };
         sdk.addEventListener?.('apitelemetry', handleApiTelemetry);
         removeApiTelemetryListener = () =>
           sdk.removeEventListener?.('apitelemetry', handleApiTelemetry);
+
+        const handleOrgUsageChanged = (event: Event) => {
+          const detail = (event as CustomEvent<{
+            usage?: OrgApiUsage;
+            error?: string;
+          }>).detail;
+          if (!detail) return;
+          if (detail.usage) setOrgApiUsage(detail.usage, null);
+          else if (typeof detail.error === 'string') setOrgApiUsage(null, detail.error);
+        };
+        sdk.addEventListener?.('orgusagechanged', handleOrgUsageChanged);
+        removeOrgUsageListener = () =>
+          sdk.removeEventListener?.('orgusagechanged', handleOrgUsageChanged);
         unsubscribe = ui.subscribe(next => {
           if (!cancelled) {
             console.info('[OCC React] Host props update received', next?.props);
@@ -177,6 +193,7 @@ export function useHostState() {
       unsubscribe?.();
       removeHostStateListener?.();
       removeApiTelemetryListener?.();
+      removeOrgUsageListener?.();
       viewRef.current = null;
       console.info('[OCC React] Host SDK effect cleanup');
     };

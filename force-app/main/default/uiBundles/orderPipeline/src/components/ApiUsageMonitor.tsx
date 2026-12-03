@@ -7,7 +7,7 @@ import {
   type ApiCallKind,
 } from '@/lib/apiTelemetry';
 
-const FILTERS: Array<'All' | ApiCallKind> = ['All', 'GraphQL', 'Apex', 'LDS'];
+const FILTERS: Array<'All' | ApiCallKind> = ['All', 'GraphQL', 'Apex'];
 
 function formatTime(value: string) {
   return new Intl.DateTimeFormat(undefined, {
@@ -37,7 +37,7 @@ export default function ApiUsageMonitor() {
     total: events.length,
     graphql: events.filter(event => event.kind === 'GraphQL').length,
     apex: events.filter(event => event.kind === 'Apex').length,
-      failed: events.filter(event => event.status === 'Failed').length,
+    failed: events.filter(event => event.status === 'Failed').length,
   }), [events]);
 
   const visibleEvents = filter === 'All'
@@ -61,7 +61,7 @@ export default function ApiUsageMonitor() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">
         <Metric label="Observed operations" value={counts.total} />
         <Metric label="GraphQL requests" value={counts.graphql} />
         <Metric label="Apex actions" value={counts.apex} />
@@ -87,7 +87,7 @@ export default function ApiUsageMonitor() {
                 <li key={event.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`rounded px-2 py-0.5 text-xs font-semibold ${event.kind === 'GraphQL' ? 'bg-violet-100 text-violet-800' : event.kind === 'Apex' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}`}>{event.kind}</span>
+                      <span className={`rounded px-2 py-0.5 text-xs font-semibold ${event.kind === 'GraphQL' ? 'bg-violet-100 text-violet-800' : event.kind === 'Apex' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-800'}`}>{event.kind}</span>
                       <span className="text-sm font-medium text-slate-800">{event.operation}</span>
                       <span className={`text-xs font-medium ${event.status === 'Success' ? 'text-emerald-700' : 'text-red-700'}`}>{event.status}</span>
                     </div>

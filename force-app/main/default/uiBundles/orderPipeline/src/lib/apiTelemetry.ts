@@ -1,5 +1,5 @@
 export type ApiCallSource = 'React' | 'LWC';
-export type ApiCallKind = 'GraphQL' | 'Apex' | 'LDS';
+export type ApiCallKind = 'GraphQL' | 'Apex';
 
 export interface ApiCallEvent {
   id: string;

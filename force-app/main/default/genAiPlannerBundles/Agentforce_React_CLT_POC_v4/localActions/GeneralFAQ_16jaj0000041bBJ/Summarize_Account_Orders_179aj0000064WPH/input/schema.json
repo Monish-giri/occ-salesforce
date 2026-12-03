@@ -4,7 +4,7 @@
   "properties": {
     "accountId": {
       "title": "Account ID",
-      "description": "The Salesforce Account ID whose related sales orders should be summarized.",
+      "description": "The Salesforce Account ID supplied automatically from the selected Account context ($Context.currentRecordId). Do not request this value from the user.",
       "lightning:type": "lightning__textType",
       "lightning:isPII": false,
       "copilotAction:isUserInput": false

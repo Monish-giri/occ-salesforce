@@ -113,6 +113,63 @@ private class AccountOrderInsightsActionTest {
     );
   }
 
+  @IsTest
+  static void resolvesAccountByName() {
+    Account accountRecord = new Account(Name = 'OCC Demo Account 01');
+    insert accountRecord;
+    insert new Sales_Order__c(
+      Account__c = accountRecord.Id,
+      Status__c = 'Delayed',
+      Total_Amount__c = 725,
+      Priority__c = 'High',
+      Risk_Level__c = 'High',
+      Expected_Ship_Date__c = Date.today().addDays(-1)
+    );
+
+    AccountOrderInsightsAction.Request request = new AccountOrderInsightsAction.Request();
+    request.accountName = '  OCC Demo Account 01  ';
+    List<AccountOrderInsightsAction.Response> responses =
+      AccountOrderInsightsAction.summarize(
+        new List<AccountOrderInsightsAction.Request>{ request }
+      );
+
+    System.assertEquals(1, responses[0].totalOrders);
+    System.assertEquals(1, responses[0].delayedOrders);
+    System.assertEquals(1, responses[0].highRiskOpenOrders);
+    System.assertEquals('OCC Demo Account 01 - Order Health', responses[0].result.title);
+  }
+
+  @IsTest
+  static void rejectsUnknownAndAmbiguousAccountNames() {
+    Account first = new Account(Name = 'Duplicate Analytics Account');
+    Account second = new Account(Name = 'Duplicate Analytics Account');
+    insert new List<Account>{ first, second };
+
+    AccountOrderInsightsAction.Request missing = new AccountOrderInsightsAction.Request();
+    missing.accountName = 'No Such Account';
+    Boolean missingRejected = false;
+    try {
+      AccountOrderInsightsAction.summarize(
+        new List<AccountOrderInsightsAction.Request>{ missing }
+      );
+    } catch (IllegalArgumentException error) {
+      missingRejected = true;
+    }
+    System.assert(missingRejected);
+
+    AccountOrderInsightsAction.Request duplicate = new AccountOrderInsightsAction.Request();
+    duplicate.accountName = 'Duplicate Analytics Account';
+    Boolean duplicateRejected = false;
+    try {
+      AccountOrderInsightsAction.summarize(
+        new List<AccountOrderInsightsAction.Request>{ duplicate }
+      );
+    } catch (IllegalArgumentException error) {
+      duplicateRejected = true;
+    }
+    System.assert(duplicateRejected);
+  }
+
   private static AccountOrderInsightsAction.Request requestFor(Id accountId) {
     AccountOrderInsightsAction.Request request = new AccountOrderInsightsAction.Request();
     request.accountId = accountId;

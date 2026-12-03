@@ -3,10 +3,17 @@
   "properties": {
     "accountId": {
       "title": "Account ID",
-      "description": "The Salesforce Account ID supplied automatically from the selected Account context ($Context.currentRecordId). Do not request this value from the user.",
+      "description": "Optional Salesforce Account ID supplied by the host application when an Account record is selected. Do not ask the user to provide this value.",
       "lightning:type": "lightning__textType",
       "lightning:isPII": false,
       "copilotAction:isUserInput": false
+    },
+    "accountName": {
+      "title": "Account Name",
+      "description": "Exact Salesforce Account name stated by the user. Use this when no Account ID is supplied. The action resolves the name and rejects missing or ambiguous matches.",
+      "lightning:type": "lightning__textType",
+      "lightning:isPII": false,
+      "copilotAction:isUserInput": true
     }
   },
   "lightning:type": "lightning__objectType"

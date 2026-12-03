@@ -12,6 +12,11 @@ import OrderInsightsCard from "./components/OrderInsightsCard";
 
 const agentforceEmbedder = createAccEmbedder(embedAgentforceClient);
 const AGENT_ID = "0Xxaj000004xWsqCAE";
+const salesforceOrigin = (
+  globalThis as typeof globalThis & {
+    SFDC_ENV?: { orgUrl?: string };
+  }
+).SFDC_ENV?.orgUrl;
 
 function accountName(account: SalesforceAccount): string {
   return account.Name?.value?.trim() || "Unnamed Account";
@@ -71,7 +76,9 @@ function AgentforceChat({ onStatus }: { onStatus: (status: string) => void }) {
             showHeaderIcon: true
           }
         },
-        {},
+        {
+          salesforceOrigin
+        },
         undefined,
         {
           onError: (error) => {
@@ -193,12 +200,12 @@ function App() {
       embed.setContext(
         [
           {
-            name: "selectedAccountId",
+            name: "$Context.selectedAccountId",
             value: selectedAccount.Id,
             type: "Text"
           },
           {
-            name: "selectedAccountName",
+            name: "$Context.selectedAccountName",
             value: selectedAccountName,
             type: "Text"
           }
@@ -213,7 +220,7 @@ function App() {
             `Context sent to agent: ${selectedAccountName} (${selectedAccount.Id}), variables applied: ${applied}`
           );
         }
-        if (active && applied !== 1) {
+        if (active && applied !== 2) {
           setAgentStatus(
             "Agentforce is ready, but the selected Account context was not applied."
           );
@@ -251,12 +258,12 @@ function App() {
       embed.setContext(
         [
           {
-            name: "selectedAccountId",
+            name: "$Context.selectedAccountId",
             value: selectedAccount.Id,
             type: "Text"
           },
           {
-            name: "selectedAccountName",
+            name: "$Context.selectedAccountName",
             value: selectedAccountName,
             type: "Text"
           }
@@ -266,7 +273,7 @@ function App() {
       "Account context"
     );
 
-    if (contextResult.applied !== 1) {
+    if (contextResult.applied !== 2) {
       throw new Error("Agentforce did not acknowledge the selected Account context.");
     }
 

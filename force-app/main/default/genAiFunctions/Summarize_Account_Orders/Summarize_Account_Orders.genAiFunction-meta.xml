@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <GenAiFunction xmlns="http://soap.sforce.com/2006/04/metadata">
     <description
-  >Use for questions about an Account's related sales orders, including total orders and value, open order exposure, status distribution, delayed orders, and high-risk open orders. Returns verified metrics and a standard Lightning-rendered Account Order Health Custom Lightning Type card. Use the currently selected Account ID and never infer or invent order values.</description>
+  >Use for questions about an Account's related sales orders, including total orders and value, open order exposure, status distribution, delayed orders, and high-risk open orders. Accepts an optional Account ID supplied by the host or an exact Account name supplied by the user. When the Account name is provided, resolve it to one visible Account and reject missing or ambiguous matches. Returns verified metrics and an Account Order Health Custom Lightning Type card. Never infer or invent order values.</description>
     <developerName>Summarize_Account_Orders</developerName>
     <invocationTarget>AccountOrderInsightsAction</invocationTarget>
     <invocationTargetType>apex</invocationTargetType>
@@ -10,5 +10,5 @@
     <localDeveloperName>Summarize_Account_Orders</localDeveloperName>
     <masterLabel>Summarize Account Orders</masterLabel>
     <progressIndicatorMessage
-  >Building this Account's order health summary</progressIndicatorMessage>
+  >Resolving the Account and building its order health summary</progressIndicatorMessage>
 </GenAiFunction>

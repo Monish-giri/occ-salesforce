@@ -252,10 +252,10 @@ export default class OrderCommandCenter extends LightningElement {
       return;
     }
     try {
-      const order = await getOrderForAccount({
+      const order = await this.runTrackedApex("getOrderForAccount", () => getOrderForAccount({
         accountId: this.recordId,
         orderId
-      });
+      }));
       this.selectedOrder = createSelectedOrder(orderId, order);
       this.state = { ...this.state, selectedOrderId: orderId };
       this.publishPipelineState();
@@ -264,6 +264,36 @@ export default class OrderCommandCenter extends LightningElement {
     } catch (error) {
       console.error("[OCC LWC] Could not validate or select order", error);
       this.expediteError = "Could not validate or select that order.";
+    }
+  };
+
+  publishApiTelemetry = (operation, startedAt, error) => {
+    const embedding = this.refs?.pipeline;
+    if (!embedding) return;
+    embedding.dispatchEvent(
+      new CustomEvent("apitelemetry", {
+        detail: {
+          operation,
+          status: error ? "Failed" : "Success",
+          durationMs: performance.now() - startedAt,
+          detail: error?.body?.message || error?.message || undefined
+        },
+        bubbles: true,
+        composed: true
+      })
+    );
+  };
+
+  runTrackedApex = async (operation, invoke) => {
+    const startedAt = performance.now();
+    let failure;
+    try {
+      return await invoke();
+    } catch (error) {
+      failure = error;
+      throw error;
+    } finally {
+      this.publishApiTelemetry(operation, startedAt, failure);
     }
   };
 
@@ -308,10 +338,10 @@ export default class OrderCommandCenter extends LightningElement {
       event.detail.orderId !== this.selectedOrder.orderId
     ) {
       try {
-        const order = await getOrderForAccount({
+        const order = await this.runTrackedApex("getOrderForAccount", () => getOrderForAccount({
           accountId: this.recordId,
           orderId: event.detail.orderId
-        });
+        }));
         this.selectedOrder = createSelectedOrder(event.detail.orderId, order);
         this.state = { ...this.state, selectedOrderId: event.detail.orderId };
         this.publishPipelineState();
@@ -329,12 +359,12 @@ export default class OrderCommandCenter extends LightningElement {
     });
     this.isExpediteLoading = true;
     try {
-      const result = await requestExpedite({
+      const result = await this.runTrackedApex("requestExpedite", () => requestExpedite({
         accountId: this.recordId,
         orderId: event.detail.orderId,
         requestId: event.detail.requestId,
         reason: event.detail.reason
-      });
+      }));
       console.info("[OCC LWC] Apex SUCCESS", result);
       this.expediteResult = result;
       this.selectedOrder = { ...this.selectedOrder, priority: result.priority };

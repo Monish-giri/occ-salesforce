@@ -88,19 +88,20 @@ function AgentforceChat({ onStatus }: { onStatus: (status: string) => void }) {
         }
       );
 
-      const embed = getAccEmbed();
-      if (!embed) {
-        onStatus("Agentforce chat bridge is unavailable.");
-        return () => {
-          active = false;
-        };
-      }
+      // The UI-bundle embedder registers its bridge asynchronously after
+      // embedAcc() starts. Defer lookup so getAccEmbed() can return the handle.
+      void Promise.resolve().then(() => {
+        if (!active) return;
+        const embed = getAccEmbed();
+        if (!embed) {
+          onStatus("Agentforce chat bridge is still initializing.");
+          return;
+        }
 
-      readyFrame = embed.chatClientComponent;
-      // Do not infer readiness from iframe styles: the initial opacity can be
-      // empty before the ACC component has completed its bridge handshake.
-      // Wait for the component's explicit readiness event before sending context.
-      readyFrame.addEventListener("accready", handleAccReady, { once: true });
+        readyFrame = embed.chatClientComponent;
+        // Only mark the chat ready after ACC explicitly signals readiness.
+        readyFrame.addEventListener("accready", handleAccReady, { once: true });
+      });
     } catch (error) {
       console.error("Agentforce chat could not be initialized.", error);
       onStatus(

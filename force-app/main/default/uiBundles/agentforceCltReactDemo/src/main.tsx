@@ -48,12 +48,21 @@ function withBridgeAckTimeout<T>(
   });
 }
 
-function AgentforceChat({ onStatus }: { onStatus: (status: string) => void }) {
+function AgentforceChat({
+  onStatus,
+  onReady
+}: {
+  onStatus: (status: string) => void;
+  onReady: () => void;
+}) {
   useEffect(() => {
     let active = true;
     let readyFrame: HTMLElement | null = null;
     const handleAccReady = () => {
-      if (active) onStatus("Agentforce ready");
+      if (active) {
+        onStatus("Agentforce ready");
+        onReady();
+      }
     };
 
     try {
@@ -98,7 +107,7 @@ function AgentforceChat({ onStatus }: { onStatus: (status: string) => void }) {
       readyFrame?.removeEventListener("accready", handleAccReady);
       agentforceEmbed = null;
     };
-  }, [onStatus]);
+  }, [onStatus, onReady]);
 
   return null;
 }
@@ -108,6 +117,8 @@ function App() {
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [search, setSearch] = useState("");
   const [agentStatus, setAgentStatus] = useState("Connecting to Agentforce...");
+  const [agentReady, setAgentReady] = useState(false);
+  const [contextStatus, setContextStatus] = useState("");
   const [loadingAccounts, setLoadingAccounts] = useState(true);
   const [accountsError, setAccountsError] = useState<string | null>(null);
 
@@ -159,6 +170,48 @@ function App() {
     ? accountName(selectedAccount)
     : "";
 
+  useEffect(() => {
+    if (!agentReady || !selectedAccount) return;
+    const embed = agentforceEmbed;
+    if (!embed) return;
+
+    let active = true;
+    withBridgeAckTimeout(
+      embed.setContext(
+        [
+          {
+            name: "$Context.currentRecordId",
+            value: selectedAccount.Id,
+            type: "Text"
+          }
+        ],
+        { awaitApplied: true }
+      ),
+      "Selected Account context"
+    )
+      .then(({ applied }) => {
+        if (!active) return;
+        if (applied === 1) {
+          setContextStatus(`Agentforce context: ${selectedAccountName}`);
+        } else {
+          setContextStatus("Agentforce did not apply the selected Account context.");
+        }
+      })
+      .catch((cause: unknown) => {
+        console.error("Could not sync selected Account context.", cause);
+        if (active) {
+          setContextStatus(
+            `Account context sync failed: ${
+              cause instanceof Error ? cause.message : String(cause)
+            }`
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [agentReady, selectedAccount?.Id]);
 
   async function askAgent(question: string) {
     const embed = agentforceEmbed;
@@ -199,7 +252,7 @@ function App() {
   return (
     <main style={styles.page}>
       <header style={styles.topbar}>
-        <AgentforceChat onStatus={setAgentStatus} />
+        <AgentforceChat onStatus={setAgentStatus} onReady={() => setAgentReady(true)} />
         <div style={styles.brandMark} aria-hidden="true">
           O
         </div>
@@ -213,6 +266,11 @@ function App() {
           <p role="status" style={styles.agentStatus}>
             {agentStatus}
           </p>
+          {contextStatus && (
+            <p role="status" style={styles.agentStatus}>
+              {contextStatus}
+            </p>
+          )}
         </div>
       </header>
 

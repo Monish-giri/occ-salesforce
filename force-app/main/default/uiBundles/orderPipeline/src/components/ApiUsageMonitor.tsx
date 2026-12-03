@@ -37,8 +37,7 @@ export default function ApiUsageMonitor() {
     total: events.length,
     graphql: events.filter(event => event.kind === 'GraphQL').length,
     apex: events.filter(event => event.kind === 'Apex').length,
-    lds: events.filter(event => event.kind === 'LDS').length,
-    failed: events.filter(event => event.status === 'Failed').length,
+      failed: events.filter(event => event.status === 'Failed').length,
   }), [events]);
 
   const visibleEvents = filter === 'All'
@@ -66,12 +65,11 @@ export default function ApiUsageMonitor() {
         <Metric label="Observed operations" value={counts.total} />
         <Metric label="GraphQL requests" value={counts.graphql} />
         <Metric label="Apex actions" value={counts.apex} />
-        <Metric label="LDS observations" value={counts.lds} />
         <Metric label="Failures" value={counts.failed} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-3">
-        <p className="text-xs text-slate-500">GraphQL counts represent app-issued requests. Apex and LDS are shown separately, not added to the GraphQL request count.</p>
+        <p className="text-xs text-slate-500">GraphQL counts represent app-issued requests. Apex actions are shown separately, not added to the GraphQL request count.</p>
         <div className="flex gap-1" role="group" aria-label="Filter activity">
           {FILTERS.map(value => (
             <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={`rounded-md px-2 py-1 text-xs font-medium ${filter === value ? 'bg-blue-100 text-blue-800' : 'text-slate-600 hover:bg-white'}`}>{value}</button>

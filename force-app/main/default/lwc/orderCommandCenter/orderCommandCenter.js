@@ -7,6 +7,7 @@ import CASE_PRIORITY from "@salesforce/schema/Case.Priority";
 import CASE_CREATED from "@salesforce/schema/Case.CreatedDate";
 import requestExpedite from "@salesforce/apex/OrderCommandController.requestExpedite";
 import getOrderForAccount from "@salesforce/apex/OrderCommandController.getOrderForAccount";
+import getOrgApiUsage from "@salesforce/apex/OrderCommandController.getOrgApiUsage";
 import { isValidExpeditionRequestedDetail } from "./eventValidation";
 import { createPipelineProps } from "./hostProps";
 import { createSelectedOrder } from "./orderSummary";
@@ -66,6 +67,8 @@ export default class OrderCommandCenter extends LightningElement {
   messageDiagnosticAttached = false;
   embeddingReady = false;
   embeddingDiagnostic = "Waiting for embedding handshake…";
+  orgUsageRefreshTimer;
+  orgUsageRefreshInFlight = false;
 
   get embedUrl() {
     return this.recordId
@@ -109,6 +112,10 @@ export default class OrderCommandCenter extends LightningElement {
       this.embeddingListenerAttached = true;
       this.embeddingDiagnostic = "Listeners attached; waiting for handshake.";
       console.info("[OCC LWC] Order pipeline listeners attached");
+      if (!this.orgUsageRefreshTimer) {
+        void this.refreshOrgUsage();
+        this.orgUsageRefreshTimer = setInterval(() => void this.refreshOrgUsage(), 300000);
+      }
     }
 
     if (caseTracker && !this.caseEmbeddingListenerAttached) {
@@ -191,6 +198,10 @@ export default class OrderCommandCenter extends LightningElement {
     }
     this.embeddingListenerAttached = false;
     this.caseEmbeddingListenerAttached = false;
+    if (this.orgUsageRefreshTimer) {
+      clearInterval(this.orgUsageRefreshTimer);
+      this.orgUsageRefreshTimer = undefined;
+    }
   }
 
   handleCaseReady = (event) => {
@@ -267,7 +278,7 @@ export default class OrderCommandCenter extends LightningElement {
     }
   };
 
-  publishApiTelemetry = (operation, startedAt, error) => {
+  publishApiTelemetry = (operation, startedAt, error, result) => {
     const embedding = this.refs?.pipeline;
     if (!embedding) return;
     embedding.dispatchEvent(
@@ -276,7 +287,8 @@ export default class OrderCommandCenter extends LightningElement {
           operation,
           status: error ? "Failed" : "Success",
           durationMs: performance.now() - startedAt,
-          detail: error?.body?.message || error?.message || undefined
+          detail: error?.body?.message || error?.message || undefined,
+          governorUsage: result?.governorUsage || undefined
         },
         bubbles: true,
         composed: true
@@ -287,13 +299,39 @@ export default class OrderCommandCenter extends LightningElement {
   runTrackedApex = async (operation, invoke) => {
     const startedAt = performance.now();
     let failure;
+    let result;
     try {
-      return await invoke();
+      result = await invoke();
+      return result;
     } catch (error) {
       failure = error;
       throw error;
     } finally {
-      this.publishApiTelemetry(operation, startedAt, failure);
+      this.publishApiTelemetry(operation, startedAt, failure, result);
+    }
+  };
+
+  refreshOrgUsage = async () => {
+    if (this.orgUsageRefreshInFlight) return;
+    this.orgUsageRefreshInFlight = true;
+    try {
+      const usage = await getOrgApiUsage();
+      const embedding = this.refs?.pipeline;
+      embedding?.dispatchEvent(new CustomEvent("orgusagechanged", {
+        detail: { usage },
+        bubbles: true,
+        composed: true
+      }));
+    } catch (error) {
+      const embedding = this.refs?.pipeline;
+      embedding?.dispatchEvent(new CustomEvent("orgusagechanged", {
+        detail: { error: error?.body?.message || error?.message || "Unable to retrieve org API usage." },
+        bubbles: true,
+        composed: true
+      }));
+      console.error("[OCC LWC] Could not retrieve org API usage", error);
+    } finally {
+      this.orgUsageRefreshInFlight = false;
     }
   };
 

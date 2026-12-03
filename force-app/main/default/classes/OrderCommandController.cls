@@ -58,9 +58,9 @@ public with sharing class OrderCommandController {
         OrgApiUsage result = new OrgApiUsage();
         result.used = apiLimit.getValue();
         result.maximum = apiLimit.getLimit();
-        result.remaining = Math.max(result.maximum - result.used, 0);
+        result.remaining = result.maximum > result.used ? result.maximum - result.used : 0;
         result.usagePercent = result.maximum > 0
-            ? (Decimal.valueOf(result.used) / Decimal.valueOf(result.maximum)) * 100
+            ? (Decimal.valueOf(String.valueOf(result.used)) / Decimal.valueOf(String.valueOf(result.maximum))) * 100
             : 0;
         result.capturedAt = System.now();
         return result;

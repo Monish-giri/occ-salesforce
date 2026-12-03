@@ -6,11 +6,11 @@ import { createDataSDK } from '@salesforce/platform-sdk';
 import { recordApiCall } from '@/lib/apiTelemetry';
 
 function isMutation(operation: string): boolean {
-  return /^\\s*mutation\\b/.test(operation.replace(/#[^\\n\\r]*/g, ''));
+  return /^\s*mutation\b/.test(operation.replace(/#[^\n\r]*/g, ''));
 }
 
 function getOperationName(operation: string): string {
-  const match = operation.match(/\\b(?:query|mutation|subscription)\\s*([A-Za-z_][A-Za-z0-9_]*)?/);
+  const match = operation.match(/\b(?:query|mutation|subscription)\s*([A-Za-z_][A-Za-z0-9_]*)?/);
   return match?.[1] ?? (isMutation(operation) ? 'Anonymous mutation' : 'Anonymous query');
 }
 

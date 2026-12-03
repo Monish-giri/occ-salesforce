@@ -113,7 +113,6 @@ function App() {
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [search, setSearch] = useState("");
   const [agentStatus, setAgentStatus] = useState("Connecting to Agentforce...");
-  const [contextStatus, setContextStatus] = useState("");
   const [loadingAccounts, setLoadingAccounts] = useState(true);
   const [accountsError, setAccountsError] = useState<string | null>(null);
 
@@ -165,56 +164,6 @@ function App() {
     ? accountName(selectedAccount)
     : "";
 
-  useEffect(() => {
-    if (agentStatus !== "Agentforce ready" || !selectedAccount) return;
-
-    const embed = agentforceEmbed;
-    if (!embed) return;
-
-    let active = true;
-    withBridgeAckTimeout(
-      embed.setContext(
-        [
-          {
-            name: "$Context.currentRecordId",
-            value: selectedAccount.Id,
-            type: "Text"
-          },
-        ],
-        { awaitApplied: true }
-      ),
-      "Account context"
-    )
-      .then(({ applied }) => {
-        if (active) {
-          setContextStatus(
-            `Context sent to agent: ${selectedAccountName} (${selectedAccount.Id}), variables applied: ${applied}`
-          );
-        }
-        if (active && applied !== 2) {
-          setAgentStatus(
-            "Agentforce is ready, but the selected Account context was not applied."
-          );
-        }
-      })
-      .catch((cause: unknown) => {
-        console.error(
-          "Could not sync the selected Account with Agentforce.",
-          cause
-        );
-        if (active) {
-          setAgentStatus(
-            `Agentforce is ready, but Account context failed: ${
-              cause instanceof Error ? cause.message : String(cause)
-            }`
-          );
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [agentStatus, selectedAccount?.Id]);
 
   async function askAgent(question: string) {
     const embed = agentforceEmbed;
@@ -269,11 +218,6 @@ function App() {
           <p role="status" style={styles.agentStatus}>
             {agentStatus}
           </p>
-          {contextStatus && (
-            <p role="status" style={styles.agentStatus}>
-              {contextStatus}
-            </p>
-          )}
         </div>
       </header>
 

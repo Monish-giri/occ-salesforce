@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createViewSDK } from '@salesforce/platform-sdk/view';
+import { recordApiCall } from '@/lib/apiTelemetry';
 
 // Share the SDK initialization promise across React StrictMode effect re-mounts.
 let viewSDKPromise: ReturnType<typeof createViewSDK> | null = null;
@@ -76,6 +77,7 @@ export function useHostState() {
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;
     let removeHostStateListener: (() => void) | undefined;
+    let removeApiTelemetryListener: (() => void) | undefined;
     const startedAt = Date.now();
     let diagnosticTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -133,6 +135,26 @@ export function useHostState() {
         sdk.addEventListener?.('hoststatechanged', handleHostStateChanged);
         removeHostStateListener = () =>
           sdk.removeEventListener?.('hoststatechanged', handleHostStateChanged);
+        const handleApiTelemetry = (event: Event) => {
+          const detail = (event as CustomEvent<{
+            operation?: string;
+            status?: 'Success' | 'Failed';
+            durationMs?: number;
+            detail?: string;
+          }>).detail;
+          if (!detail || typeof detail.operation !== 'string') return;
+          recordApiCall({
+            source: 'LWC',
+            kind: 'Apex',
+            operation: detail.operation,
+            status: detail.status === 'Failed' ? 'Failed' : 'Success',
+            durationMs: typeof detail.durationMs === 'number' ? detail.durationMs : 0,
+            detail: typeof detail.detail === 'string' ? detail.detail : undefined,
+          });
+        };
+        sdk.addEventListener?.('apitelemetry', handleApiTelemetry);
+        removeApiTelemetryListener = () =>
+          sdk.removeEventListener?.('apitelemetry', handleApiTelemetry);
         unsubscribe = ui.subscribe(next => {
           if (!cancelled) {
             console.info('[OCC React] Host props update received', next?.props);
@@ -154,6 +176,7 @@ export function useHostState() {
       if (diagnosticTimer) clearTimeout(diagnosticTimer);
       unsubscribe?.();
       removeHostStateListener?.();
+      removeApiTelemetryListener?.();
       viewRef.current = null;
       console.info('[OCC React] Host SDK effect cleanup');
     };

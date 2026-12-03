@@ -9,3 +9,5 @@
 .vscode
 
 coverage/
+# Salesforce Agentforce planner graph files (Base64-encoded metadata)
+**/genAiPlannerBundles/**/agentGraph/*_graph.json

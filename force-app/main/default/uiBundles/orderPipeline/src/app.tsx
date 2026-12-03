@@ -8,7 +8,7 @@ import '@salesforce/platform-sdk/ui-embedding';
 // Normalize basename: strip trailing slash so it matches URLs like /lwr/application/ai/c-app
 const sfdcEnv = (globalThis as any).SFDC_ENV;
 console.info('[OCC React] Runtime environment snapshot', {
-  sfdcEnvAvailable: !!sfdcEnv,
+  sfdcEnvAvailable: !!sfdcEnv,  
   sfdcEnvKeys: sfdcEnv && typeof sfdcEnv === 'object' ? Object.keys(sfdcEnv) : [],
   sfdcEnvSnapshot: (() => { try { return JSON.stringify(sfdcEnv); } catch { return '[unserializable]'; } })(),
   url: window.location.href

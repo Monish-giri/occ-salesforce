@@ -1,0 +1,5 @@
+{
+  "title": "Account Order Health Card",
+  "description": "A standard Lightning-rendered summary of Account order metrics and status totals.",
+  "lightning:type": "@apexClassType/c__AccountOrderHealthCardOutput"
+}

@@ -1,0 +1,71 @@
+{
+  "unevaluatedProperties": false,
+  "properties": {
+    "totalOrders": {
+      "title": "Total Orders",
+      "description": "Count of visible sales orders for this Account.",
+      "lightning:type": "lightning__numberType",
+      "lightning:isPII": false,
+      "copilotAction:isDisplayable": false,
+      "copilotAction:isUsedByPlanner": true
+    },
+    "totalOrderValue": {
+      "title": "Total Order Value",
+      "description": "Sum of visible sales order values.",
+      "lightning:type": "lightning__numberType",
+      "lightning:isPII": false,
+      "copilotAction:isDisplayable": false,
+      "copilotAction:isUsedByPlanner": true
+    },
+    "openOrders": {
+      "title": "Open Orders",
+      "description": "Count of visible orders whose status is neither Delivered nor Cancelled.",
+      "lightning:type": "lightning__numberType",
+      "lightning:isPII": false,
+      "copilotAction:isDisplayable": false,
+      "copilotAction:isUsedByPlanner": true
+    },
+    "openOrderValue": {
+      "title": "Open Order Value",
+      "description": "Sum of visible order values excluding Delivered and Cancelled orders.",
+      "lightning:type": "lightning__numberType",
+      "lightning:isPII": false,
+      "copilotAction:isDisplayable": false,
+      "copilotAction:isUsedByPlanner": true
+    },
+    "delayedOrders": {
+      "title": "Delayed Orders",
+      "description": "Count of visible open orders with Delayed status.",
+      "lightning:type": "lightning__numberType",
+      "lightning:isPII": false,
+      "copilotAction:isDisplayable": false,
+      "copilotAction:isUsedByPlanner": true
+    },
+    "highRiskOpenOrders": {
+      "title": "High-Risk Open Orders",
+      "description": "Count of visible open orders with High risk level.",
+      "lightning:type": "lightning__numberType",
+      "lightning:isPII": false,
+      "copilotAction:isDisplayable": false,
+      "copilotAction:isUsedByPlanner": true
+    },
+    "statusBreakdown": {
+      "title": "Order Value and Counts by Status",
+      "description": "JSON object keyed by order status, with count and amount for each status.",
+      "lightning:type": "lightning__textType",
+      "lightning:isPII": false,
+      "copilotAction:isDisplayable": false,
+      "copilotAction:isUsedByPlanner": true
+    },
+    "result": {
+      "title": "Account Order Health Card",
+      "description": "A rich visual summary of this Account's order metrics and value by status.",
+      "lightning:type": "c__accountOrderHealthCard",
+      "lightning:isPII": false,
+      "copilotAction:isDisplayable": true,
+      "copilotAction:isUsedByPlanner": false,
+      "copilotAction:useHydratedPrompt": false
+    }
+  },
+  "lightning:type": "lightning__objectType"
+}

@@ -1,0 +1,13 @@
+{
+  "unevaluatedProperties": false,
+  "properties": {
+    "accountId": {
+      "title": "Account ID",
+      "description": "The selected Salesforce Account ID from $Context.AccountId whose related sales orders should be summarized.",
+      "lightning:type": "lightning__textType",
+      "lightning:isPII": false,
+      "copilotAction:isUserInput": false
+    }
+  },
+  "lightning:type": "lightning__objectType"
+}

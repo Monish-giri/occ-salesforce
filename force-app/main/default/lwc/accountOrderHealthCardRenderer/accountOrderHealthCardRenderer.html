@@ -1,0 +1,58 @@
+<template>
+  <article class="card" aria-label="Account order health summary">
+    <header class="header">
+      <div>
+        <p class="eyebrow">ACCOUNT ORDER HEALTH</p>
+        <h2>{title}</h2>
+      </div>
+      <span class="badge">LIVE DATA</span>
+    </header>
+
+    <template if:true={message}>
+      <p class="message">{message}</p>
+    </template>
+
+    <template if:true={hasError}>
+      <div class="error" role="alert">{errorMessage}</div>
+    </template>
+    <template if:false={hasError}>
+      <p class="account-name">{accountName}</p>
+
+      <div class="metrics">
+        <template for:each={metrics} for:item="metric">
+          <div class="metric" key={metric.key}>
+            <span>{metric.label}</span>
+            <strong>{metric.value}</strong>
+          </div>
+        </template>
+      </div>
+
+      <div class="attention">
+        <strong>Needs attention</strong>
+        <span>{attentionSummary}</span>
+      </div>
+
+      <h3>Order value by status</h3>
+      <div
+        class="chart"
+        role="img"
+        aria-label="Sales order value grouped by status"
+      >
+        <template for:each={statusRows} for:item="row">
+          <div class="row" key={row.status}>
+            <span class="status">{row.status}</span>
+            <span class="track" aria-hidden="true">
+              <span class={row.barClass} style={row.barStyle}></span>
+            </span>
+            <span class="amount">{row.amountLabel} · {row.count}</span>
+          </div>
+        </template>
+      </div>
+
+      <p class="note">
+        Open value excludes delivered and cancelled orders. Metrics reflect
+        records visible to your Salesforce user.
+      </p>
+    </template>
+  </article>
+</template>

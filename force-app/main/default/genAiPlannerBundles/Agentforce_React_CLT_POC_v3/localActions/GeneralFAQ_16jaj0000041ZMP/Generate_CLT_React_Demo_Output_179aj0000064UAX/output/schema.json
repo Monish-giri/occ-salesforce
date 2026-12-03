@@ -1,0 +1,16 @@
+{
+  "unevaluatedProperties": false,
+  "properties": {
+    "result": {
+      "title": "Demo Output",
+      "description": "Structured demo output rendered by the Custom Lightning Type.",
+      "lightning:type": "c__agentforceCltReactDemo",
+      "lightning:isPII": false,
+      "copilotAction:isDisplayable": true,
+      "copilotAction:isUsedByPlanner": true,
+      "copilotAction:useHydratedPrompt": false
+    }
+  },
+  "lightning:type": "lightning__objectType",
+  "lightning:textIndexed": true
+}

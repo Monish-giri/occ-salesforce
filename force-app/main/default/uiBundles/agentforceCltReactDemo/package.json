@@ -7,12 +7,15 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@salesforce/agentforce-conversation-client": "^13.3.0",
     "@salesforce/platform-sdk": "^12.13.0",
     "@salesforce/ui-bundle": "^12.13.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@types/react": "^19.2.5",
+    "@types/react-dom": "^19.2.3",
     "@salesforce/vite-plugin-ui-bundle": "^12.13.0",
     "@vitejs/plugin-react": "^5.1.1",
     "typescript": "~5.9.3",

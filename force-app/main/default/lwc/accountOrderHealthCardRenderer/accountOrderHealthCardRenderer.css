@@ -1,0 +1,166 @@
+:host {
+  display: block;
+  color: #172033;
+  font-family: var(--lwc-fontFamily, Arial, sans-serif);
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #dfe7f1;
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.header {
+  align-items: flex-start;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.eyebrow {
+  color: #5c5c5c;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin: 0 0 0.25rem;
+}
+
+h2,
+h3 {
+  color: #181818;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1rem;
+}
+
+h3 {
+  font-size: 0.875rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.badge {
+  background: #eef4ff;
+  border-radius: 1rem;
+  color: #014486;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.25rem 0.5rem;
+  white-space: nowrap;
+}
+
+.message,
+.account-name,
+.note {
+  color: #5c5c5c;
+  font-size: 0.75rem;
+}
+
+.message {
+  margin: 0.5rem 0;
+}
+
+.account-name {
+  margin: 0.5rem 0;
+}
+
+.metrics {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.metric {
+  background: #f3f6f9;
+  border-radius: 0.5rem;
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.625rem;
+}
+
+.metric span {
+  color: #5c5c5c;
+  font-size: 0.7rem;
+}
+
+.metric strong {
+  color: #181818;
+  font-size: 1rem;
+}
+
+.attention {
+  background: #fff8e6;
+  border-left: 0.25rem solid #fe9339;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin-top: 0.625rem;
+  padding: 0.5rem 0.625rem;
+}
+
+.chart {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.row {
+  align-items: center;
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: 5rem minmax(3rem, 1fr) minmax(6rem, auto);
+}
+
+.status,
+.amount {
+  font-size: 0.7rem;
+}
+
+.track {
+  background: #eef1f5;
+  border-radius: 1rem;
+  height: 0.5rem;
+  overflow: hidden;
+}
+
+.bar {
+  background: #1b96ff;
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+}
+
+.bar.delayed {
+  background: #ba0517;
+}
+
+.amount {
+  color: #444;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.note {
+  margin: 0.75rem 0 0;
+}
+
+.error {
+  background: #fff1f0;
+  border: 1px solid #f2b8b5;
+  border-radius: 0.5rem;
+  color: #8e211b;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+}
+
+@media (max-width: 32rem) {
+  .row {
+    grid-template-columns: 4rem minmax(2rem, 1fr);
+  }
+
+  .amount {
+    grid-column: 2;
+    text-align: left;
+  }
+}

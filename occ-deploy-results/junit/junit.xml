@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites>
+    <testsuite
+    name="force.apex"
+    timestamp="2026-11-24T07:09:27.454Z"
+    hostname="https://orgfarm-d69e3c2a3c-dev-ed.develop.my.salesforce.com"
+    tests="8"
+    failures="2"
+    errors="0"
+    time="4.93"
+  >
+        <properties>
+            <property name="commandTime" value="0.00 s" />
+            <property name="failRate" value="25.00%" />
+            <property name="failing" value="2" />
+            <property
+        name="hostname"
+        value="https://orgfarm-d69e3c2a3c-dev-ed.develop.my.salesforce.com"
+      />
+            <property name="orgId" value="00Daj00001FwIRdEAN" />
+            <property name="passRate" value="75.00%" />
+            <property name="passing" value="6" />
+            <property name="skipped" value="0" />
+            <property name="testExecutionTime" value="4.93 s" />
+            <property
+        name="testStartTime"
+        value="Tue Nov 24 2026 12:39:27 pm"
+      />
+            <property name="testTotalTime" value="4.93 s" />
+            <property name="testsRan" value="8" />
+            <property name="username" value="monishgiri1908@gmail.com" />
+        </properties>
+        <testcase
+      name="getOrderForAccountRejectsInvalidIdTypes"
+      classname="OrderCommandControllerTest"
+      time="0.18"
+    >
+        </testcase>
+        <testcase
+      name="getOrderForAccountRejectsWrongAccount"
+      classname="OrderCommandControllerTest"
+      time="0.28"
+    >
+        </testcase>
+        <testcase
+      name="getOrderForAccountReturnsOwnedOrder"
+      classname="OrderCommandControllerTest"
+      time="0.35"
+    >
+        </testcase>
+        <testcase
+      name="requestExpediteRejectsInvalidRequestId"
+      classname="OrderCommandControllerTest"
+      time="0.18"
+    >
+        </testcase>
+        <testcase
+      name="requestExpediteRejectsOversizedReason"
+      classname="OrderCommandControllerTest"
+      time="0.17"
+    >
+        </testcase>
+        <testcase
+      name="requestExpediteRejectsReadOnlyUser"
+      classname="OrderCommandControllerTest"
+      time="0.19"
+    >
+        </testcase>
+        <testcase
+      name="requestExpediteCreatesCaseAndUpdatesOrder"
+      classname="OrderCommandControllerTest"
+      time="0.33"
+    >
+            <failure
+        message="System.AuraHandledException: Script-thrown exception"
+      ><![CDATA[Class.OrderCommandController.handled: line 189, column 1
+Class.OrderCommandController.requestExpedite: line 122, column 1
+Class.OrderCommandControllerTest.requestExpediteCreatesCaseAndUpdatesOrder: line 147, column 1]]></failure>
+        </testcase>
+        <testcase
+      name="requestExpediteIsIdempotentForSameRequestId"
+      classname="OrderCommandControllerTest"
+      time="0.25"
+    >
+            <failure
+        message="System.AuraHandledException: Script-thrown exception"
+      ><![CDATA[Class.OrderCommandController.handled: line 189, column 1
+Class.OrderCommandController.requestExpedite: line 122, column 1
+Class.OrderCommandControllerTest.requestExpediteIsIdempotentForSameRequestId: line 184, column 1]]></failure>
+        </testcase>
+    </testsuite>
+</testsuites>

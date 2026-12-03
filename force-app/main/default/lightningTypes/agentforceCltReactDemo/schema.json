@@ -1,5 +1,5 @@
 {
   "title": "Agentforce CLT React Demo",
-  "description": "Structured result data for the React embedding experiment.",
+  "description": "Structured order health data rendered by a native Lightning component.",
   "lightning:type": "@apexClassType/c__AgentforceCltReactDemoOutput"
 }

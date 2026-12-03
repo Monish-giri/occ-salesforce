@@ -1,0 +1,15 @@
+{
+  "unevaluatedProperties": false,
+  "properties": {
+    "result": {
+      "title": "Account Order Health Card Demo",
+      "description": "Sample order health metrics rendered by the standard Lightning Custom Lightning Type.",
+      "lightning:type": "c__accountOrderHealthCard",
+      "lightning:isPII": false,
+      "copilotAction:isDisplayable": true,
+      "copilotAction:isUsedByPlanner": true,
+      "copilotAction:useHydratedPrompt": false
+    }
+  },
+  "lightning:type": "lightning__objectType"
+}

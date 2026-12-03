@@ -3,7 +3,31 @@ public with sharing class OrderCommandController {
         '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
     );
 
+    public class ApexGovernorUsage {
+        @AuraEnabled public Integer soqlQueries { get; set; }
+        @AuraEnabled public Integer soqlLimit { get; set; }
+        @AuraEnabled public Integer dmlStatements { get; set; }
+        @AuraEnabled public Integer dmlLimit { get; set; }
+        @AuraEnabled public Integer dmlRows { get; set; }
+        @AuraEnabled public Integer dmlRowsLimit { get; set; }
+        @AuraEnabled public Integer cpuTimeMs { get; set; }
+        @AuraEnabled public Integer cpuTimeLimitMs { get; set; }
+        @AuraEnabled public Integer heapSizeBytes { get; set; }
+        @AuraEnabled public Integer heapLimitBytes { get; set; }
+        @AuraEnabled public Integer callouts { get; set; }
+        @AuraEnabled public Integer calloutsLimit { get; set; }
+    }
+
+    public class OrgApiUsage {
+        @AuraEnabled public Integer used { get; set; }
+        @AuraEnabled public Integer maximum { get; set; }
+        @AuraEnabled public Integer remaining { get; set; }
+        @AuraEnabled public Decimal usagePercent { get; set; }
+        @AuraEnabled public Datetime capturedAt { get; set; }
+    }
+
     public class OrderSummary {
+        @AuraEnabled public ApexGovernorUsage governorUsage { get; set; }
         @AuraEnabled public Id orderId { get; set; }
         @AuraEnabled public Id accountId { get; set; }
         @AuraEnabled public String orderNumber { get; set; }
@@ -15,11 +39,31 @@ public with sharing class OrderCommandController {
     }
 
     public class ExpediteResult {
+        @AuraEnabled public ApexGovernorUsage governorUsage { get; set; }
         @AuraEnabled public String requestId { get; set; }
         @AuraEnabled public Id caseId { get; set; }
         @AuraEnabled public Id orderId { get; set; }
         @AuraEnabled public String priority { get; set; }
         @AuraEnabled public String status { get; set; }
+    }
+
+    @AuraEnabled
+    public static OrgApiUsage getOrgApiUsage() {
+        Map<String, System.OrgLimit> orgLimits = OrgLimits.getMap();
+        System.OrgLimit apiLimit = orgLimits.get('DailyApiRequests');
+        if (apiLimit == null) {
+            throw handled('Daily API request allocation is not available for this org or user.');
+        }
+
+        OrgApiUsage result = new OrgApiUsage();
+        result.used = apiLimit.getValue();
+        result.maximum = apiLimit.getLimit();
+        result.remaining = Math.max(result.maximum - result.used, 0);
+        result.usagePercent = result.maximum > 0
+            ? (Decimal.valueOf(result.used) / Decimal.valueOf(result.maximum)) * 100
+            : 0;
+        result.capturedAt = System.now();
+        return result;
     }
 
     @AuraEnabled
@@ -174,6 +218,7 @@ public with sharing class OrderCommandController {
         result.expectedShipDate = orderRecord.Expected_Ship_Date__c;
         result.priority = orderRecord.Priority__c;
         result.riskLevel = orderRecord.Risk_Level__c;
+        result.governorUsage = captureGovernorUsage();
         return result;
     }
 
@@ -188,7 +233,25 @@ public with sharing class OrderCommandController {
         result.orderId = orderRecord.Id;
         result.priority = orderRecord.Priority__c;
         result.status = orderRecord.Status__c;
+        result.governorUsage = captureGovernorUsage();
         return result;
+    }
+
+    private static ApexGovernorUsage captureGovernorUsage() {
+        ApexGovernorUsage usage = new ApexGovernorUsage();
+        usage.soqlQueries = Limits.getQueries();
+        usage.soqlLimit = Limits.getLimitQueries();
+        usage.dmlStatements = Limits.getDMLStatements();
+        usage.dmlLimit = Limits.getLimitDMLStatements();
+        usage.dmlRows = Limits.getDMLRows();
+        usage.dmlRowsLimit = Limits.getLimitDMLRows();
+        usage.cpuTimeMs = Limits.getCpuTime();
+        usage.cpuTimeLimitMs = Limits.getLimitCpuTime();
+        usage.heapSizeBytes = Limits.getHeapSize();
+        usage.heapLimitBytes = Limits.getLimitHeapSize();
+        usage.callouts = Limits.getCallouts();
+        usage.calloutsLimit = Limits.getLimitCallouts();
+        return usage;
     }
 
     private static AuraHandledException handled(String message) {

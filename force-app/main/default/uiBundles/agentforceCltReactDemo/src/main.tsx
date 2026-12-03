@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@salesforce/platform-sdk/ui-embedding";
 import { embedAgentforceClient } from "@salesforce/agentforce-conversation-client";
@@ -119,6 +119,7 @@ function App() {
   const [agentStatus, setAgentStatus] = useState("Connecting to Agentforce...");
   const [agentReady, setAgentReady] = useState(false);
   const [contextStatus, setContextStatus] = useState("");
+  const handleAgentReady = useCallback(() => setAgentReady(true), []);
   const [loadingAccounts, setLoadingAccounts] = useState(true);
   const [accountsError, setAccountsError] = useState<string | null>(null);
 
@@ -252,7 +253,7 @@ function App() {
   return (
     <main style={styles.page}>
       <header style={styles.topbar}>
-        <AgentforceChat onStatus={setAgentStatus} onReady={() => setAgentReady(true)} />
+        <AgentforceChat onStatus={setAgentStatus} onReady={handleAgentReady} />
         <div style={styles.brandMark} aria-hidden="true">
           O
         </div>

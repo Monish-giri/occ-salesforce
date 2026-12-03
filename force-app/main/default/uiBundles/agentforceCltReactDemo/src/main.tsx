@@ -189,7 +189,7 @@ function App() {
       embed.setContext(
         [
           {
-            name: "currentRecordId",
+            name: "$Context.currentRecordId",
             value: selectedAccount.Id,
             type: "Text"
           }
@@ -238,9 +238,27 @@ function App() {
       throw new Error("Select an Account before asking for an analysis.");
     }
 
+    const contextResult = await withBridgeAckTimeout(
+      embed.setContext(
+        [
+          {
+            name: "$Context.currentRecordId",
+            value: selectedAccount.Id,
+            type: "Text"
+          }
+        ],
+        { awaitApplied: true }
+      ),
+      "Account context"
+    );
+
+    if (contextResult.applied !== 1) {
+      throw new Error("Agentforce did not acknowledge the selected Account context.");
+    }
+
     await withBridgeAckTimeout(
       embed.execute(
-        `${question}\n\nSelected Account: "${selectedAccountName}" (Salesforce Account ID: ${selectedAccount.Id}). Use the Get Account Order Health action for this exact Account, include its native Order Health Card, and do not invent metrics or use another Account.`,
+        `${question}\n\nAnalyze the selected Account "${selectedAccountName}" using the current Account context supplied by the host application. Use the Summarize Account Orders action and include its native Order Health Card. Do not ask the user for an Account ID, use another Account, or invent metrics.`,
         AGENT_ID
       ),
       "Agentforce request"

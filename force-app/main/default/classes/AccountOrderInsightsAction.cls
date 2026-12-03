@@ -209,16 +209,6 @@ public with sharing class AccountOrderInsightsAction {
       totalsByAccount.put(accountId, new AccountTotals());
     }
 
-    Map<Id, String> accountNames = new Map<Id, String>();
-    for (Account account : [
-      SELECT Id, Name
-      FROM Account
-      WHERE Id IN :accountIds
-      WITH USER_MODE
-    ]) {
-      accountNames.put(account.Id, account.Name);
-    }
-
     for (AggregateResult row : [
       SELECT
         Account__c accountId,

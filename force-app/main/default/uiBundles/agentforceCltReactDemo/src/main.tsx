@@ -2,15 +2,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@salesforce/platform-sdk/ui-embedding";
 import { embedAgentforceClient } from "@salesforce/agentforce-conversation-client";
-import {
-  createAccEmbedder,
-  getAccEmbed
-} from "@salesforce/agentforce-conversation-client/ui-bundle";
 import { fetchAccounts, type SalesforceAccount } from "./api/accounts";
 import AccountOrderAnalytics from "./components/AccountOrderAnalytics";
 import OrderInsightsCard from "./components/OrderInsightsCard";
 
-const agentforceEmbedder = createAccEmbedder(embedAgentforceClient);
+type AgentforceEmbedHandle = ReturnType<typeof embedAgentforceClient>;
+let agentforceEmbed: AgentforceEmbedHandle | null = null;
 const AGENT_ID = "0Xxaj000004xWsqCAE";
 const salesforceOrigin = (
   globalThis as typeof globalThis & {
@@ -55,13 +52,12 @@ function AgentforceChat({ onStatus }: { onStatus: (status: string) => void }) {
   useEffect(() => {
     let active = true;
     let readyFrame: HTMLElement | null = null;
-    const handleAccReady = () => {
-      if (active) onStatus("Agentforce ready");
-    };
 
     try {
-      agentforceEmbedder.embedAcc(
-        {
+      const embed = embedAgentforceClient({
+        container: document.body,
+        salesforceOrigin: salesforceOrigin ?? window.location.origin,
+        agentforceClientConfig: {
           agentId: AGENT_ID,
           agentLabel: "Account Order Assistant",
           floatingButtonLabel: "Ask Agentforce",
@@ -76,44 +72,21 @@ function AgentforceChat({ onStatus }: { onStatus: (status: string) => void }) {
             showHeaderIcon: true
           }
         },
-        {
-          salesforceOrigin
+        onError: (error) => {
+          console.error("Agentforce chat failed to load.", error);
+          onStatus(`Agentforce failed to load (${error.type}).`);
+        }
+      });
+
+      agentforceEmbed = embed;
+      readyFrame = embed.chatClientComponent;
+      readyFrame.addEventListener(
+        "accready",
+        () => {
+          if (active) onStatus("Agentforce ready");
         },
-        undefined,
-        {
-          onError: (error) => {
-            console.error("Agentforce chat failed to load.", error);
-            const type =
-              typeof error === "object" &&
-              error !== null &&
-              "type" in error &&
-              typeof error.type === "string"
-                ? error.type
-                : "unknown";
-            onStatus(`Agentforce failed to load (${type}).`);
-          }
-        }
+        { once: true }
       );
-
-      // The UI-bundle embedder registers its bridge asynchronously after
-      // embedAcc() starts. Retry briefly instead of reading it synchronously.
-      void (async () => {
-        const deadline = Date.now() + 10_000;
-        let embed = getAccEmbed();
-        while (active && !embed && Date.now() < deadline) {
-          await new Promise((resolve) => setTimeout(resolve, 50));
-          embed = getAccEmbed();
-        }
-        if (!active) return;
-        if (!embed) {
-          onStatus("Agentforce chat bridge did not initialize within 10 seconds.");
-          return;
-        }
-
-        readyFrame = embed.chatClientComponent;
-        // Only mark the chat ready after ACC explicitly signals readiness.
-        readyFrame.addEventListener("accready", handleAccReady, { once: true });
-      })();
     } catch (error) {
       console.error("Agentforce chat could not be initialized.", error);
       onStatus(
@@ -125,7 +98,10 @@ function AgentforceChat({ onStatus }: { onStatus: (status: string) => void }) {
 
     return () => {
       active = false;
-      readyFrame?.removeEventListener("accready", handleAccReady);
+      readyFrame?.removeEventListener("accready", () => {
+        if (active) onStatus("Agentforce ready");
+      });
+      agentforceEmbed = null;
     };
   }, [onStatus]);
 
@@ -192,7 +168,7 @@ function App() {
   useEffect(() => {
     if (agentStatus !== "Agentforce ready" || !selectedAccount) return;
 
-    const embed = getAccEmbed();
+    const embed = agentforceEmbed;
     if (!embed) return;
 
     let active = true;
@@ -200,15 +176,10 @@ function App() {
       embed.setContext(
         [
           {
-            name: "$Context.selectedAccountId",
+            name: "$Context.currentRecordId",
             value: selectedAccount.Id,
             type: "Text"
           },
-          {
-            name: "$Context.selectedAccountName",
-            value: selectedAccountName,
-            type: "Text"
-          }
         ],
         { awaitApplied: true }
       ),
@@ -246,7 +217,7 @@ function App() {
   }, [agentStatus, selectedAccount?.Id]);
 
   async function askAgent(question: string) {
-    const embed = getAccEmbed();
+    const embed = agentforceEmbed;
     if (!embed) {
       throw new Error("Agentforce is not ready yet.");
     }
@@ -258,22 +229,17 @@ function App() {
       embed.setContext(
         [
           {
-            name: "$Context.selectedAccountId",
+            name: "$Context.currentRecordId",
             value: selectedAccount.Id,
             type: "Text"
           },
-          {
-            name: "$Context.selectedAccountName",
-            value: selectedAccountName,
-            type: "Text"
-          }
         ],
         { awaitApplied: true }
       ),
       "Account context"
     );
 
-    if (contextResult.applied !== 2) {
+    if (contextResult.applied !== 1) {
       throw new Error("Agentforce did not acknowledge the selected Account context.");
     }
 

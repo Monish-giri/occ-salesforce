@@ -2,10 +2,17 @@ public with sharing class AccountOrderInsightsAction {
   public class Request {
     @InvocableVariable(
       label='Account ID'
-      description='The Salesforce Account ID whose related sales orders should be summarized.'
-      required=true
+      description='Optional Salesforce Account ID supplied by the host application when an Account is selected.'
+      required=false
     )
     public Id accountId;
+
+    @InvocableVariable(
+      label='Account Name'
+      description='Exact Account name supplied by the user. Used when no Account ID is supplied.'
+      required=false
+    )
+    public String accountName;
   }
 
   public class Response {
@@ -121,16 +128,80 @@ public with sharing class AccountOrderInsightsAction {
       return new List<Response>();
     }
 
+    Set<Id> requestedIds = new Set<Id>();
+    Set<String> requestedNames = new Set<String>();
+    for (Request request : requests) {
+      if (request == null) {
+        throw new IllegalArgumentException('An Account ID or Account name is required.');
+      }
+      if (request.accountId != null) {
+        if (request.accountId.getSObjectType() != Account.SObjectType) {
+          throw new IllegalArgumentException('The supplied ID is not an Account ID.');
+        }
+        requestedIds.add(request.accountId);
+      }
+      if (!String.isBlank(request.accountName)) {
+        request.accountName = request.accountName.trim();
+        requestedNames.add(request.accountName);
+      }
+      if (request.accountId == null && String.isBlank(request.accountName)) {
+        throw new IllegalArgumentException('An Account ID or Account name is required.');
+      }
+    }
+
+    Map<Id, String> accountNames = new Map<Id, String>();
+    if (!requestedIds.isEmpty()) {
+      for (Account account : [
+        SELECT Id, Name
+        FROM Account
+        WHERE Id IN :requestedIds
+        WITH USER_MODE
+      ]) {
+        accountNames.put(account.Id, account.Name);
+      }
+    }
+
+    Map<String, List<Account>> accountsByName = new Map<String, List<Account>>();
+    if (!requestedNames.isEmpty()) {
+      for (Account account : [
+        SELECT Id, Name
+        FROM Account
+        WHERE Name IN :requestedNames
+        WITH USER_MODE
+      ]) {
+        String key = account.Name == null ? '' : account.Name.trim().toLowerCase();
+        if (!accountsByName.containsKey(key)) {
+          accountsByName.put(key, new List<Account>());
+        }
+        accountsByName.get(key).add(account);
+      }
+    }
+
+    List<Id> resolvedAccountIds = new List<Id>();
     Set<Id> accountIds = new Set<Id>();
     for (Request request : requests) {
-      if (
-        request == null ||
-        request.accountId == null ||
-        request.accountId.getSObjectType() != Account.SObjectType
-      ) {
-        throw new IllegalArgumentException('A valid Account ID is required.');
+      Id resolvedId = request.accountId;
+      if (!String.isBlank(request.accountName)) {
+        String key = request.accountName.trim().toLowerCase();
+        List<Account> matches = accountsByName.get(key);
+        if (matches == null || matches.isEmpty()) {
+          throw new IllegalArgumentException('No visible Account matches "' + request.accountName + '". Please check the name.');
+        }
+        if (matches.size() > 1) {
+          throw new IllegalArgumentException('Multiple visible Accounts match "' + request.accountName + '". Please provide a unique Account name.');
+        }
+        if (resolvedId != null && resolvedId != matches[0].Id) {
+          throw new IllegalArgumentException('The supplied Account ID and Account name refer to different Accounts.');
+        }
+        resolvedId = matches[0].Id;
+        accountNames.put(resolvedId, matches[0].Name);
       }
-      accountIds.add(request.accountId);
+
+      if (resolvedId == null || !accountNames.containsKey(resolvedId)) {
+        throw new IllegalArgumentException('The supplied Account is not visible or could not be found.');
+      }
+      resolvedAccountIds.add(resolvedId);
+      accountIds.add(resolvedId);
     }
 
     Map<Id, AccountTotals> totalsByAccount = new Map<Id, AccountTotals>();
@@ -196,13 +267,10 @@ public with sharing class AccountOrderInsightsAction {
     }
 
     List<Response> responses = new List<Response>();
-    for (Request request : requests) {
-      String accountName = accountNames.get(request.accountId);
-      if (String.isBlank(accountName)) {
-        accountName = 'Selected Account';
-      }
+    for (Integer i = 0; i < requests.size(); i++) {
+      Id accountId = resolvedAccountIds[i];
       responses.add(
-        totalsByAccount.get(request.accountId).toResponse(accountName)
+        totalsByAccount.get(accountId).toResponse(accountNames.get(accountId))
       );
     }
     return responses;

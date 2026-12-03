@@ -52,6 +52,9 @@ function AgentforceChat({ onStatus }: { onStatus: (status: string) => void }) {
   useEffect(() => {
     let active = true;
     let readyFrame: HTMLElement | null = null;
+    const handleAccReady = () => {
+      if (active) onStatus("Agentforce ready");
+    };
 
     try {
       const embed = embedAgentforceClient({
@@ -80,13 +83,7 @@ function AgentforceChat({ onStatus }: { onStatus: (status: string) => void }) {
 
       agentforceEmbed = embed;
       readyFrame = embed.chatClientComponent;
-      readyFrame.addEventListener(
-        "accready",
-        () => {
-          if (active) onStatus("Agentforce ready");
-        },
-        { once: true }
-      );
+      readyFrame.addEventListener("accready", handleAccReady, { once: true });
     } catch (error) {
       console.error("Agentforce chat could not be initialized.", error);
       onStatus(
@@ -98,9 +95,7 @@ function AgentforceChat({ onStatus }: { onStatus: (status: string) => void }) {
 
     return () => {
       active = false;
-      readyFrame?.removeEventListener("accready", () => {
-        if (active) onStatus("Agentforce ready");
-      });
+      readyFrame?.removeEventListener("accready", handleAccReady);
       agentforceEmbed = null;
     };
   }, [onStatus]);

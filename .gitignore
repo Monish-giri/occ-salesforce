@@ -51,3 +51,8 @@ $RECYCLE.BIN/
 force-app/main/default/uiBundles/orderPipeline/build/
 force-app/main/default/uiBundles/orderPipeline/dist/
 force-app/main/default/uiBundles/orderPipeline/tsconfig.tsbuildinfo
+
+# OCC external fulfilment applications
+fulfilment-web/dist/
+fulfilment-web/.angular/
+fulfilment-api/dist/

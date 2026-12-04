@@ -18,9 +18,9 @@
    </section>
   </div>
   <section class="panel expedite"><p class="eyebrow">SALESFORCE ACTION</p><h2>Request an expedite</h2><p class="muted">Apex validates the request and creates the Salesforce Case.</p><label for="reason">Reason</label><textarea id="reason" maxlength="500" [value]="reason()" (input)="updateReason($any($event.target).value)"></textarea><button type="button" [disabled]="!canExpedite()" (click)="requestExpedite()">Request expedite in Salesforce</button>
-   @if(host.props()?.expedite.status==="pending"){<p role="status">Request processing…</p>}
-   @if(host.props()?.expedite.status==="done"){<p class="success" role="status">Expedite completed. Case: {{host.props()?.expedite.caseId}}</p>}
-   @if(host.props()?.expedite.status==="error"){<p class="error" role="alert">{{host.props()?.expedite.error}}</p>}
+   @if(host.props()?.expedite?.status==="pending"){<p role="status">Request processing…</p>}
+   @if(host.props()?.expedite?.status==="done"){<p class="success" role="status">Expedite completed. Case: {{host.props()?.expedite?.caseId}}</p>}
+   @if(host.props()?.expedite?.status==="error"){<p class="error" role="alert">{{host.props()?.expedite?.error}}</p>}
   </section>
  }
 </main>

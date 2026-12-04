@@ -18,8 +18,8 @@ export class HostBridgeService {
    const view=await createViewSDK();const ui=view?.getUiState?.();
    if(!ui){this.zone.run(()=>this.connected.set(false));return;}
    this.view=view;
-   this.zone.run(()=>{this.props.set((ui.state?.props??null) as FulfilmentHostProps|null);this.connected.set(true);this.bridgeError.set(null);});
-   this.unsubscribe=ui.subscribe((next:{props?:FulfilmentHostProps}|null)=>this.zone.run(()=>{this.props.set((next?.props??null) as FulfilmentHostProps|null);this.connected.set(true);}));
+   this.zone.run(()=>{this.props.set((ui.state?.props??null) as unknown as FulfilmentHostProps|null);this.connected.set(true);this.bridgeError.set(null);});
+   this.unsubscribe=ui.subscribe(next=>this.zone.run(()=>{this.props.set((next?.props??null) as unknown as FulfilmentHostProps|null);this.connected.set(true);}));
   }catch(error){this.zone.run(()=>{this.connected.set(false);this.bridgeError.set("Salesforce host connection is not available.");});console.error("[OCC Fulfilment] View SDK connection failed",error);}
  }
  emit(type:"expeditionrequested"|"shipmentstatuschanged",detail:Record<string,unknown>):void{

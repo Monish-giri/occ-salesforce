@@ -21,6 +21,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - run: npm audit --audit-level=moderate
       - run: npm run build
 
   angular:
@@ -40,6 +41,7 @@ jobs:
           node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name + ' | ' + v.severity + ' | direct=' + v.isDirect + ' | via=' + v.via.map(x => typeof x === 'string' ? x : x.title + ' [' + x.range + ']').join('; ') + ' | fix=' + JSON.stringify(v.fixAvailable))"
           npm audit --omit=dev --json > npm-audit-production.json || true
           node -e "const a=require('./npm-audit-production.json'); console.log('PRODUCTION DEPENDENCY AUDIT'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name + ' | ' + v.severity + ' | via=' + v.via.map(x => typeof x === 'string' ? x : x.title + ' [' + x.range + ']').join('; '))"
+      - run: npm audit --omit=dev --audit-level=moderate
       - run: npm run build
 
   react:

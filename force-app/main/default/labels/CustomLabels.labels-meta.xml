@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomLabels xmlns="http://soap.sforce.com/2006/04/metadata">
+ <labels><fullName>OCC_Fulfilment_Api_Base_Url</fullName><categories>OCC</categories><language>en_US</language><protected>false</protected><shortDescription>OCC Fulfilment API base URL</shortDescription><value>https://configure-me.example.com</value></labels>
+ <labels><fullName>OCC_Fulfilment_Web_App_Url</fullName><categories>OCC</categories><language>en_US</language><protected>false</protected><shortDescription>OCC Angular web app URL</shortDescription><value>https://configure-me.example.com</value></labels>
+ <labels><fullName>OCC_Fulfilment_Jwt_Issuer</fullName><categories>OCC</categories><language>en_US</language><protected>false</protected><shortDescription>OCC JWT issuer URL</shortDescription><value>https://configure-me.my.salesforce.com</value></labels>
+ <labels><fullName>OCC_Fulfilment_Jwt_Audience</fullName><categories>OCC</categories><language>en_US</language><protected>false</protected><shortDescription>OCC JWT audience</shortDescription><value>https://configure-me.example.com</value></labels>
+ <labels><fullName>OCC_Fulfilment_Certificate_Name</fullName><categories>OCC</categories><language>en_US</language><protected>false</protected><shortDescription>Certificate unique name used to sign OCC API tokens</shortDescription><value>configure-me</value></labels>
+</CustomLabels>

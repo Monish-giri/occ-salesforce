@@ -12,6 +12,7 @@ const rows=lines.map(line=>Object.fromEntries(line.split(",").map((value,index)=
 const carriers=["DHL","FedEx","UPS"];
 const skus=["SKU-1001","SKU-1002","SKU-1003","SKU-1004","SKU-1005"];
 const statuses:Record<string,string>={Draft:"Pending",Confirmed:"Pending",Packed:"Packed",Shipped:"Shipped",Delayed:"Delayed",Delivered:"Delivered",Cancelled:"Pending"};
+const client=await pool.connect();
 
 try{
  await pool.query("BEGIN");

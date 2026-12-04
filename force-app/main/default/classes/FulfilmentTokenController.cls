@@ -50,7 +50,7 @@ public with sharing class FulfilmentTokenController {
             String jti = EncodingUtil.convertToHex(Crypto.generateDigest('SHA-256', Blob.valueOf(nonceInput)));
             jwt.setAdditionalClaims(new Map<String, Object>{
                 'accountId' => String.valueOf(accountId),
-                'jti' => jti
+                'tokenId' => jti
             });
             Auth.JWS signedJwt = new Auth.JWS(jwt, certificateName);
             response.token = signedJwt.getCompactSerialization();

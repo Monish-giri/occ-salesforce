@@ -199,7 +199,7 @@ Tables keyed to Salesforce IDs, **no copies of CRM fields**:
 
 ### 4.3 Token minting, spec (verify Apex JWT docs first, not researched here)
 Goal: the Angular app needs to prove "this is a Salesforce user entitled to this account" to your API without ever seeing Salesforce credentials.
-- `FulfilmentTokenController.mintToken(Id accountId)` (`with sharing`, `@AuraEnabled`): first verify the user can read the account; then issue a **short-lived (≤ 5 min) JWT** signed with an org certificate using Apex's JWT/JWS classes. Claims: `iss` (org), `aud` (your API), `sub` (user Id), `accountId`, `exp`, `jti`.
+- `FulfilmentTokenController.mintToken(Id accountId)` (`with sharing`, `@AuraEnabled`): first verify the user can read the account; then issue a **short-lived (≤ 5 min) JWT** signed with an org certificate using Apex's JWT/JWS classes. Claims: `iss` (org), `aud` (your API), `sub` (user Id), `accountId`, `exp`, and a custom `tokenId`. Apex `Auth.JWT.setAdditionalClaims()` rejects standard JWT claims such as `jti`, so use a non-standard claim name.
 - API verifies with the certificate's public key (store as config, rotate by `kid`).
 - Shell refreshes the token at ~80% of its lifetime and pushes it as a new `props` snapshot. **Only the Angular guest gets this prop.**
 - Alternative to compare in review: Named Credential + server-to-server callouts from Apex (keeps tokens off the client entirely, loses the live stream).

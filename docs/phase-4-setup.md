@@ -79,3 +79,13 @@ Deploy the new Apex classes, labels, permission-set changes and updated LWC. Ass
 ## Important status
 
 The repository contains the implementation scaffold and integration seams. The external Angular/API builds, Apex tests, Salesforce deployment, certificate export, hosted-origin CSP, and live end-to-end workflow still need to be run against the target org/environment. Do not treat this phase as production-ready until the Phase 4/5 definitions of done and `OCC-04-production-readiness.md` pass.
+
+
+## CI verification snapshot
+
+- Fulfilment API: TypeScript build and full dependency audit gate passed.
+- Angular guest: production dependency audit (`npm audit --omit=dev`) and Angular production build passed.
+- React UI Bundle: build passed with the Salesforce SDK v13 toolchain and the patched `protobufjs` override in a validation run. The latest workflow also enforces a production dependency audit.
+- The React toolchain still reports development-tool advisories (GraphQL Code Generator, GraphQL ESLint/tooling, shadcn, and Salesforce Graphiti). These are not shipped as browser runtime dependencies, but they remain a required review item under OCC-04. Do not mark the POC production-ready until the full dependency audit is reviewed and the remaining advisories are remediated or formally accepted.
+- Apex tests and org deployment have not been run by CI. The included Apex test class must be executed in the target org.
+- Run `npm install` in each new external project locally and commit the generated lockfiles before relying on reproducible `npm ci` builds.

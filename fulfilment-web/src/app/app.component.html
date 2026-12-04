@@ -1,0 +1,26 @@
+<main class="page">
+ <header class="header"><div><p class="eyebrow">ORDER OPERATIONS</p><h1>Fulfilment tracker</h1><p class="subtitle">Shipment visibility and warehouse availability</p></div><span class="connection" [class.online]="live()"><i></i>{{live()?"Live updates connected":"Live updates disconnected"}}</span></header>
+ @if(!host.connected()){<section class="notice" role="status"><strong>Standalone mode</strong><p>Embed this app in Order Command Center to receive Salesforce order context and API credentials.</p>@if(host.bridgeError()){<p>{{host.bridgeError()}}</p>}</section>}
+ @else if(!orderId()){<section class="empty" role="status"><h2>Select an order in the Order Pipeline</h2><p>Shipment and inventory details will appear here.</p></section>}
+ @else{
+  <section class="context"><span>Selected Salesforce order</span><code>{{orderId()}}</code></section>
+  @if(loading()){<p role="status" class="muted">Loading fulfilment data…</p>}
+  @if(stale()){<p role="status" class="warning">Live data is stale. Check the API connection or refresh the host credentials.</p>}
+  @if(error()){<p role="alert" class="error">{{error()}}</p>}
+  <div class="grid">
+   <section class="panel"><div class="panel-heading"><div><p class="eyebrow">LOGISTICS</p><h2>Shipment overview</h2></div>@if(shipment()?.shipment){<span class="status">{{shipment()!.shipment!.status}}</span>}</div>
+    @if(shipment()?.shipment;as item){<dl class="details"><div><dt>Carrier</dt><dd>{{item.carrier}}</dd></div><div><dt>ETA</dt><dd>{{item.eta?(item.eta|date:"medium"):"Not available"}}</dd></div><div><dt>Updated</dt><dd>{{item.updatedAt|date:"medium"}}</dd></div></dl><h3>Shipment timeline</h3>
+     @if(shipment()!.events.length){<ol class="timeline">@for(event of shipment()!.events;track event.id){<li><strong>{{event.type}}</strong><span>{{event.occurredAt|date:"medium"}}</span><p>{{event.detail|json}}</p></li>}</ol>}@else{<p class="muted">No shipment events recorded.</p>}
+    }@else if(!loading()){<p class="muted">No shipment is registered for this order.</p>}
+   </section>
+   <section class="panel"><div class="panel-heading"><div><p class="eyebrow">WAREHOUSE</p><h2>Stock availability</h2></div></div>
+    @if(stock().length){<div class="table-wrap"><table><thead><tr><th>SKU</th><th>Warehouse</th><th>On hand</th><th>Reserved</th><th>Available</th></tr></thead><tbody>@for(row of stock();track row.sku+row.warehouse){<tr><td>{{row.sku}}</td><td>{{row.warehouse}}</td><td>{{row.onHand|number}}</td><td>{{row.reserved|number}}</td><td>{{row.available|number}}</td></tr>}</tbody></table></div>}@else if(!loading()){<p class="muted">No stock rows available.</p>}
+   </section>
+  </div>
+  <section class="panel expedite"><p class="eyebrow">SALESFORCE ACTION</p><h2>Request an expedite</h2><p class="muted">Apex validates the request and creates the Salesforce Case.</p><label for="reason">Reason</label><textarea id="reason" maxlength="500" [value]="reason()" (input)="updateReason($any($event.target).value)"></textarea><button type="button" [disabled]="!canExpedite()" (click)="requestExpedite()">Request expedite in Salesforce</button>
+   @if(host.props()?.expedite.status==="pending"){<p role="status">Request processing…</p>}
+   @if(host.props()?.expedite.status==="done"){<p class="success" role="status">Expedite completed. Case: {{host.props()?.expedite.caseId}}</p>}
+   @if(host.props()?.expedite.status==="error"){<p class="error" role="alert">{{host.props()?.expedite.error}}</p>}
+  </section>
+ }
+</main>

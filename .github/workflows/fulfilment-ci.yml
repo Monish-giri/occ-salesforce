@@ -37,5 +37,7 @@ jobs:
       - name: Report dependency audit
         run: |
           npm audit --json > npm-audit.json || true
-          node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name + ' | ' + v.severity + ' | direct=' + v.isDirect + ' | fix=' + JSON.stringify(v.fixAvailable))"
+          node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name + ' | ' + v.severity + ' | direct=' + v.isDirect + ' | via=' + v.via.map(x => typeof x === 'string' ? x : x.title + ' [' + x.range + ']').join('; ') + ' | fix=' + JSON.stringify(v.fixAvailable))"
+          npm audit --omit=dev --json > npm-audit-production.json || true
+          node -e "const a=require('./npm-audit-production.json'); console.log('PRODUCTION DEPENDENCY AUDIT'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name + ' | ' + v.severity + ' | via=' + v.via.map(x => typeof x === 'string' ? x : x.title + ' [' + x.range + ']').join('; '))"
       - run: npm run build

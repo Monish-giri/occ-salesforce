@@ -7,6 +7,7 @@ import CASE_PRIORITY from "@salesforce/schema/Case.Priority";
 import CASE_CREATED from "@salesforce/schema/Case.CreatedDate";
 import requestExpedite from "@salesforce/apex/OrderCommandController.requestExpedite";
 import getOrderForAccount from "@salesforce/apex/OrderCommandController.getOrderForAccount";
+import getOrgApiUsage from "@salesforce/apex/OrderCommandController.getOrgApiUsage";
 import { isValidExpeditionRequestedDetail } from "./eventValidation";
 import { createPipelineProps } from "./hostProps";
 import { createSelectedOrder } from "./orderSummary";
@@ -14,7 +15,7 @@ import { createSelectedOrder } from "./orderSummary";
 const ORDER_PIPELINE_URL =
   "https://orgfarm-d69e3c2a3c-dev-ed--c.develop.my.salesforce.app/app/c__orderPipeline";
 const CASE_SLA_APP_URL =
-  "https://lambent-nasturtium-fc6c74.netlify.app";
+  "https://lambent-nasturtium-fc6c74.netlify.app"; // Reference demo URL; replace with a deployment you control.
 
 export default class OrderCommandCenter extends LightningElement {
   @api recordId;
@@ -26,9 +27,6 @@ export default class OrderCommandCenter extends LightningElement {
     expedite: { requestId: null, status: "idle", caseId: null, error: null },
     orderPatch: null
   };
-  get recordType() {
-    return this.isCaseRecord ? "Case" : this.isAccountRecord ? "Account" : "Unsupported";
-  }
   get isCaseRecord() {
     return this.recordId?.startsWith("500") === true;
   }
@@ -65,9 +63,12 @@ export default class OrderCommandCenter extends LightningElement {
   isExpediteLoading = false;
   embeddingListenerAttached = false;
   caseEmbeddingListenerAttached = false;
+  caseTrackerError = null;
   messageDiagnosticAttached = false;
   embeddingReady = false;
   embeddingDiagnostic = "Waiting for embedding handshake…";
+  orgUsageRefreshTimer;
+  orgUsageRefreshInFlight = false;
 
   get embedUrl() {
     return this.recordId
@@ -85,40 +86,49 @@ export default class OrderCommandCenter extends LightningElement {
   }
 
   renderedCallback() {
-    if (!this.messageDiagnosticAttached) {
+    const pipeline = this.refs?.pipeline;
+    const caseTracker = this.refs?.caseTracker;
+
+    if ((pipeline || caseTracker) && !this.messageDiagnosticAttached) {
       window.addEventListener("message", this.handleWindowMessage);
       this.messageDiagnosticAttached = true;
       console.info("[OCC LWC] Passive window message diagnostic attached");
     }
-    if (this.embeddingListenerAttached) return;
-    const embedding = this.refs?.pipeline;
-    const caseEmbedding = this.refs?.caseTracker;
-    if (!embedding && !caseEmbedding) return;
-    if (embedding && !this.embeddingListenerAttached) {
-      console.info("[OCC LWC] Attaching order pipeline listeners", embedding);
-    embedding.addEventListener(
-      "sf-embedding.component.ready",
-      this.handleEmbeddingReady
-    );
-    embedding.addEventListener(
-      "sf-embedding.component.error",
-      this.handleEmbeddingError
-    );
-    embedding.addEventListener("orderselected", this.handleOrderSelected);
-    embedding.addEventListener(
-      "expeditionrequested",
-      this.handleExpediteRequested
-    );
-      this.embeddingListenerAttached = true;
-      this.embeddingDiagnostic = "Listeners attached; waiting for handshake.";
-      console.info("[OCC LWC] Order pipeline listeners attached");
-    }
-    if (caseEmbedding && !this.caseEmbeddingListenerAttached) {
-      caseEmbedding.addEventListener(
+
+    if (pipeline && !this.embeddingListenerAttached) {
+      pipeline.addEventListener(
+        "sf-embedding.component.ready",
+        this.handleEmbeddingReady
+      );
+      pipeline.addEventListener(
         "sf-embedding.component.error",
         this.handleEmbeddingError
       );
+      pipeline.addEventListener("orderselected", this.handleOrderSelected);
+      pipeline.addEventListener(
+        "expeditionrequested",
+        this.handleExpediteRequested
+      );
+      this.embeddingListenerAttached = true;
+      this.embeddingDiagnostic = "Listeners attached; waiting for handshake.";
+      console.info("[OCC LWC] Order pipeline listeners attached");
+      if (!this.orgUsageRefreshTimer) {
+        void this.refreshOrgUsage();
+        this.orgUsageRefreshTimer = setInterval(() => void this.refreshOrgUsage(), 300000);
+      }
+    }
+
+    if (caseTracker && !this.caseEmbeddingListenerAttached) {
+      caseTracker.addEventListener(
+        "sf-embedding.component.ready",
+        this.handleCaseReady
+      );
+      caseTracker.addEventListener(
+        "sf-embedding.component.error",
+        this.handleCaseEmbeddingError
+      );
       this.caseEmbeddingListenerAttached = true;
+      console.info("[OCC LWC] Case SLA tracker listeners attached");
     }
   }
 
@@ -178,20 +188,46 @@ export default class OrderCommandCenter extends LightningElement {
     }
     if (caseEmbedding && this.caseEmbeddingListenerAttached) {
       caseEmbedding.removeEventListener(
+        "sf-embedding.component.ready",
+        this.handleCaseReady
+      );
+      caseEmbedding.removeEventListener(
         "sf-embedding.component.error",
-        this.handleEmbeddingError
+        this.handleCaseEmbeddingError
       );
     }
     this.embeddingListenerAttached = false;
     this.caseEmbeddingListenerAttached = false;
+    if (this.orgUsageRefreshTimer) {
+      clearInterval(this.orgUsageRefreshTimer);
+      this.orgUsageRefreshTimer = undefined;
+    }
   }
+
+  handleCaseReady = (event) => {
+    console.info("[OCC LWC] Case SLA embedding READY", event.detail);
+    this.caseTrackerError = null;
+  };
+
+  handleCaseEmbeddingError = (event) => {
+    console.error("[OCC LWC] Case SLA embedding ERROR", event.detail);
+    this.caseTrackerError = event.detail?.message || event.detail?.code || "The external Case SLA app could not be loaded.";
+    this.dispatchEvent(new ShowToastEvent({
+      title: "Case SLA Tracker could not load",
+      message: event.detail?.message || event.detail?.code || "Check the trusted URL and external app hosting configuration.",
+      variant: "error"
+    }));
+  };
 
   handleEmbeddingReady = (event) => {
     console.info("[OCC LWC] Embedding READY", event.detail);
     this.embeddingReady = true;
     this.embeddingDiagnostic = "Embedding handshake completed.";
   };
-  handleCaseEscalate = async () => {
+  handleCaseEscalate = async (event) => {
+    // The sample guest sends caseNumber; do not trust it as record identity.
+    // The wrapper always updates its own current recordId.
+    if (!this.isCaseRecord || !this.caseRecord) return;
     try {
       await updateRecord({
         fields: {
@@ -227,10 +263,10 @@ export default class OrderCommandCenter extends LightningElement {
       return;
     }
     try {
-      const order = await getOrderForAccount({
+      const order = await this.runTrackedApex("getOrderForAccount", () => getOrderForAccount({
         accountId: this.recordId,
         orderId
-      });
+      }));
       this.selectedOrder = createSelectedOrder(orderId, order);
       this.state = { ...this.state, selectedOrderId: orderId };
       this.publishPipelineState();
@@ -239,6 +275,63 @@ export default class OrderCommandCenter extends LightningElement {
     } catch (error) {
       console.error("[OCC LWC] Could not validate or select order", error);
       this.expediteError = "Could not validate or select that order.";
+    }
+  };
+
+  publishApiTelemetry = (operation, startedAt, error, result) => {
+    const embedding = this.refs?.pipeline;
+    if (!embedding) return;
+    embedding.dispatchEvent(
+      new CustomEvent("apitelemetry", {
+        detail: {
+          operation,
+          status: error ? "Failed" : "Success",
+          durationMs: performance.now() - startedAt,
+          detail: error?.body?.message || error?.message || undefined,
+          governorUsage: result?.governorUsage || undefined
+        },
+        bubbles: true,
+        composed: true
+      })
+    );
+  };
+
+  runTrackedApex = async (operation, invoke) => {
+    const startedAt = performance.now();
+    let failure;
+    let result;
+    try {
+      result = await invoke();
+      return result;
+    } catch (error) {
+      failure = error;
+      throw error;
+    } finally {
+      this.publishApiTelemetry(operation, startedAt, failure, result);
+    }
+  };
+
+  refreshOrgUsage = async () => {
+    if (this.orgUsageRefreshInFlight) return;
+    this.orgUsageRefreshInFlight = true;
+    try {
+      const usage = await getOrgApiUsage();
+      const embedding = this.refs?.pipeline;
+      embedding?.dispatchEvent(new CustomEvent("orgusagechanged", {
+        detail: { usage },
+        bubbles: true,
+        composed: true
+      }));
+    } catch (error) {
+      const embedding = this.refs?.pipeline;
+      embedding?.dispatchEvent(new CustomEvent("orgusagechanged", {
+        detail: { error: error?.body?.message || error?.message || "Unable to retrieve org API usage." },
+        bubbles: true,
+        composed: true
+      }));
+      console.error("[OCC LWC] Could not retrieve org API usage", error);
+    } finally {
+      this.orgUsageRefreshInFlight = false;
     }
   };
 
@@ -283,10 +376,10 @@ export default class OrderCommandCenter extends LightningElement {
       event.detail.orderId !== this.selectedOrder.orderId
     ) {
       try {
-        const order = await getOrderForAccount({
+        const order = await this.runTrackedApex("getOrderForAccount", () => getOrderForAccount({
           accountId: this.recordId,
           orderId: event.detail.orderId
-        });
+        }));
         this.selectedOrder = createSelectedOrder(event.detail.orderId, order);
         this.state = { ...this.state, selectedOrderId: event.detail.orderId };
         this.publishPipelineState();
@@ -304,12 +397,12 @@ export default class OrderCommandCenter extends LightningElement {
     });
     this.isExpediteLoading = true;
     try {
-      const result = await requestExpedite({
+      const result = await this.runTrackedApex("requestExpedite", () => requestExpedite({
         accountId: this.recordId,
         orderId: event.detail.orderId,
         requestId: event.detail.requestId,
         reason: event.detail.reason
-      });
+      }));
       console.info("[OCC LWC] Apex SUCCESS", result);
       this.expediteResult = result;
       this.selectedOrder = { ...this.selectedOrder, priority: result.priority };

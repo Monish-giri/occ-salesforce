@@ -7,6 +7,7 @@ import CASE_PRIORITY from "@salesforce/schema/Case.Priority";
 import CASE_CREATED from "@salesforce/schema/Case.CreatedDate";
 import requestExpedite from "@salesforce/apex/OrderCommandController.requestExpedite";
 import getOrderForAccount from "@salesforce/apex/OrderCommandController.getOrderForAccount";
+import mintFulfilmentToken from "@salesforce/apex/FulfilmentTokenController.mintToken";
 import { isValidExpeditionRequestedDetail } from "./eventValidation";
 import { createPipelineProps } from "./hostProps";
 import { createSelectedOrder } from "./orderSummary";
@@ -38,6 +39,24 @@ export default class OrderCommandCenter extends LightningElement {
   get pipelineProps() {
     return createPipelineProps(this.recordId, this.state);
   }
+  get tokenReady() {
+    return Boolean(this.fulfilmentToken && this.fulfilmentUrl && this.fulfilmentApiBaseUrl);
+  }
+  get fulfilmentProps() {
+    if (!this.tokenReady) return undefined;
+    return {
+      v: 1,
+      recordId: this.recordId,
+      selectedOrderId: this.state.selectedOrderId,
+      expedite: { ...this.state.expedite },
+      apiToken: this.fulfilmentToken,
+      apiTokenExpiresAt: this.fulfilmentTokenExpiresAt,
+      apiBaseUrl: this.fulfilmentApiBaseUrl
+    };
+  }
+  connectedCallback() {
+    if (this.isAccountRecord) this.refreshFulfilmentToken();
+  }
   @wire(getRecord, {
     recordId: "$caseRecordId",
     fields: [CASE_NUMBER, CASE_PRIORITY, CASE_CREATED]
@@ -64,8 +83,15 @@ export default class OrderCommandCenter extends LightningElement {
   expediteError;
   isExpediteLoading = false;
   embeddingListenerAttached = false;
+  fulfilmentEmbeddingListenerAttached = false;
   caseEmbeddingListenerAttached = false;
-  messageDiagnosticAttached = false;
+  fulfilmentToken;
+  fulfilmentTokenExpiresAt;
+  fulfilmentApiBaseUrl;
+  fulfilmentUrl;
+  fulfilmentError;
+  tokenRefreshTimer;
+  tokenRefreshAttempts = 0;
   embeddingReady = false;
   embeddingDiagnostic = "Waiting for embedding handshake…";
 
@@ -85,106 +111,101 @@ export default class OrderCommandCenter extends LightningElement {
   }
 
   renderedCallback() {
-    if (!this.messageDiagnosticAttached) {
-      window.addEventListener("message", this.handleWindowMessage);
-      this.messageDiagnosticAttached = true;
-      console.info("[OCC LWC] Passive window message diagnostic attached");
-    }
-    if (this.embeddingListenerAttached) return;
-    const embedding = this.refs?.pipeline;
+    const pipeline = this.refs?.pipeline;
+    const fulfilment = this.refs?.fulfilment;
     const caseEmbedding = this.refs?.caseTracker;
-    if (!embedding && !caseEmbedding) return;
-    if (embedding && !this.embeddingListenerAttached) {
-      console.info("[OCC LWC] Attaching order pipeline listeners", embedding);
-    embedding.addEventListener(
-      "sf-embedding.component.ready",
-      this.handleEmbeddingReady
-    );
-    embedding.addEventListener(
-      "sf-embedding.component.error",
-      this.handleEmbeddingError
-    );
-    embedding.addEventListener("orderselected", this.handleOrderSelected);
-    embedding.addEventListener(
-      "expeditionrequested",
-      this.handleExpediteRequested
-    );
+
+    if (pipeline && !this.embeddingListenerAttached) {
+      pipeline.addEventListener("sf-embedding.component.ready", this.handleEmbeddingReady);
+      pipeline.addEventListener("sf-embedding.component.error", this.handleEmbeddingError);
+      pipeline.addEventListener("orderselected", this.handleOrderSelected);
+      pipeline.addEventListener("expeditionrequested", this.handleExpediteRequested);
       this.embeddingListenerAttached = true;
-      this.embeddingDiagnostic = "Listeners attached; waiting for handshake.";
-      console.info("[OCC LWC] Order pipeline listeners attached");
+      this.embeddingDiagnostic = "Order Pipeline listeners attached.";
+    }
+    if (fulfilment && !this.fulfilmentEmbeddingListenerAttached) {
+      fulfilment.addEventListener("sf-embedding.component.ready", this.handleEmbeddingReady);
+      fulfilment.addEventListener("sf-embedding.component.error", this.handleEmbeddingError);
+      fulfilment.addEventListener("expeditionrequested", this.handleExpediteRequested);
+      fulfilment.addEventListener("shipmentstatuschanged", this.handleShipmentStatusChanged);
+      this.fulfilmentEmbeddingListenerAttached = true;
     }
     if (caseEmbedding && !this.caseEmbeddingListenerAttached) {
-      caseEmbedding.addEventListener(
-        "sf-embedding.component.error",
-        this.handleEmbeddingError
-      );
+      caseEmbedding.addEventListener("sf-embedding.component.error", this.handleEmbeddingError);
       this.caseEmbeddingListenerAttached = true;
     }
   }
 
-  handleWindowMessage = (event) => {
-    let dataPreview;
-    let dataKeys;
-    let dataType;
-    try {
-      dataType = typeof event.data;
-      dataKeys =
-        event.data && typeof event.data === "object"
-          ? Object.keys(event.data)
-          : [];
-      dataPreview =
-        typeof event.data === "string"
-          ? event.data.slice(0, 1000)
-          : JSON.stringify(event.data)?.slice(0, 1000);
-    } catch (error) {
-      dataPreview =
-        "[unserializable message data: " +
-        (error?.message || "unknown error") +
-        "]";
-    }
-    console.info(
-      "[OCC Window Message Snapshot] origin=" +
-        String(event.origin) +
-        " dataType=" +
-        String(dataType) +
-        " dataKeys=" +
-        String(dataKeys) +
-        " dataPreview=" +
-        String(dataPreview)
-    );
-  };
 
   disconnectedCallback() {
-    if (this.messageDiagnosticAttached) {
-      window.removeEventListener("message", this.handleWindowMessage);
-      this.messageDiagnosticAttached = false;
-    }
-    const embedding = this.refs?.pipeline;
+    clearTimeout(this.tokenRefreshTimer);
+    const pipeline = this.refs?.pipeline;
+    const fulfilment = this.refs?.fulfilment;
     const caseEmbedding = this.refs?.caseTracker;
-    if (embedding && this.embeddingListenerAttached) {
-      embedding.removeEventListener(
-        "sf-embedding.component.ready",
-        this.handleEmbeddingReady
-      );
-      embedding.removeEventListener(
-        "sf-embedding.component.error",
-        this.handleEmbeddingError
-      );
-      embedding.removeEventListener("orderselected", this.handleOrderSelected);
-      embedding.removeEventListener(
-        "expeditionrequested",
-        this.handleExpediteRequested
-      );
+    if (pipeline && this.embeddingListenerAttached) {
+      pipeline.removeEventListener("sf-embedding.component.ready", this.handleEmbeddingReady);
+      pipeline.removeEventListener("sf-embedding.component.error", this.handleEmbeddingError);
+      pipeline.removeEventListener("orderselected", this.handleOrderSelected);
+      pipeline.removeEventListener("expeditionrequested", this.handleExpediteRequested);
+    }
+    if (fulfilment && this.fulfilmentEmbeddingListenerAttached) {
+      fulfilment.removeEventListener("sf-embedding.component.ready", this.handleEmbeddingReady);
+      fulfilment.removeEventListener("sf-embedding.component.error", this.handleEmbeddingError);
+      fulfilment.removeEventListener("expeditionrequested", this.handleExpediteRequested);
+      fulfilment.removeEventListener("shipmentstatuschanged", this.handleShipmentStatusChanged);
     }
     if (caseEmbedding && this.caseEmbeddingListenerAttached) {
-      caseEmbedding.removeEventListener(
-        "sf-embedding.component.error",
-        this.handleEmbeddingError
-      );
+      caseEmbedding.removeEventListener("sf-embedding.component.error", this.handleEmbeddingError);
     }
     this.embeddingListenerAttached = false;
+    this.fulfilmentEmbeddingListenerAttached = false;
     this.caseEmbeddingListenerAttached = false;
   }
+
+  async refreshFulfilmentToken() {
+    if (!this.isAccountRecord) return;
+    try {
+      const result = await mintFulfilmentToken({ accountId: this.recordId });
+      if (!result?.token || !result?.fulfilmentWebUrl || !result?.apiBaseUrl || !result?.expiresAt) {
+        throw new Error("The token service returned incomplete configuration.");
+      }
+      this.fulfilmentToken = result.token;
+      this.fulfilmentTokenExpiresAt = result.expiresAt;
+      this.fulfilmentApiBaseUrl = result.apiBaseUrl;
+      this.fulfilmentUrl = result.fulfilmentWebUrl;
+      this.fulfilmentError = undefined;
+      this.tokenRefreshAttempts = 0;
+      clearTimeout(this.tokenRefreshTimer);
+      const refreshDelay = Math.max(1000, Math.floor((result.expiresAt - Date.now()) * 0.8));
+      this.tokenRefreshTimer = setTimeout(() => this.refreshFulfilmentToken(), refreshDelay);
+    } catch (error) {
+      console.error("[OCC LWC] Could not refresh fulfilment credentials", error);
+      this.fulfilmentError = "The fulfilment service could not be authenticated. Check the integration settings.";
+      this.tokenRefreshAttempts += 1;
+      if (this.tokenRefreshAttempts <= 5) {
+        const retryDelay = Math.min(60000, 2000 * (2 ** (this.tokenRefreshAttempts - 1)));
+        clearTimeout(this.tokenRefreshTimer);
+        this.tokenRefreshTimer = setTimeout(() => this.refreshFulfilmentToken(), retryDelay);
+      }
+    }
+  }
+
+  handleShipmentStatusChanged = (event) => {
+    const { orderId, status } = event.detail ?? {};
+    const allowedStatuses = new Set(["Packed", "Shipped", "Delayed", "Delivered"]);
+    if (typeof orderId !== "string" ||
+        !/^[a-zA-Z0-9]{15}$|^[a-zA-Z0-9]{18}$/.test(orderId) ||
+        !allowedStatuses.has(status) ||
+        orderId !== this.state.selectedOrderId) {
+      console.warn("[OCC LWC] Rejected invalid shipment status event.");
+      return;
+    }
+    this.dispatchEvent(new ShowToastEvent({
+      title: "Shipment update",
+      message: "Shipment status changed to " + status + ".",
+      variant: status === "Delayed" ? "warning" : "info"
+    }));
+  };
 
   handleEmbeddingReady = (event) => {
     console.info("[OCC LWC] Embedding READY", event.detail);
@@ -303,6 +324,11 @@ export default class OrderCommandCenter extends LightningElement {
       requestId: event.detail.requestId
     });
     this.isExpediteLoading = true;
+    this.state = {
+      ...this.state,
+      expedite: { requestId: event.detail.requestId, status: "pending", caseId: null, error: null }
+    };
+    this.publishPipelineState();
     try {
       const result = await requestExpedite({
         accountId: this.recordId,
@@ -342,6 +368,16 @@ export default class OrderCommandCenter extends LightningElement {
         error?.body?.message ||
         error?.message ||
         "The expedite request could not be completed.";
+      this.state = {
+        ...this.state,
+        expedite: {
+          requestId: event.detail.requestId,
+          status: "error",
+          caseId: null,
+          error: "The expedite request could not be completed."
+        }
+      };
+      this.publishPipelineState();
     } finally {
       this.isExpediteLoading = false;
     }

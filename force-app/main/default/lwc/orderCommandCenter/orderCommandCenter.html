@@ -9,6 +9,18 @@
                     title="Order Pipeline"
                     height="800px">
                 </lightning-ui-embedding>
+                <template lwc:if={tokenReady}>
+                    <lightning-ui-embedding
+                        lwc:ref="fulfilment"
+                        src={fulfilmentUrl}
+                        props={fulfilmentProps}
+                        title="Fulfilment Tracker"
+                        height="620px">
+                    </lightning-ui-embedding>
+                </template>
+                <template lwc:elseif={fulfilmentError}>
+                    <div class="slds-box slds-theme_warning slds-m-top_medium" role="status">{fulfilmentError}</div>
+                </template>
                 <div class="slds-box slds-theme_info slds-m-bottom_medium" role="status">
                     <p><strong>Embedding diagnostics:</strong> {embeddingDiagnostic}</p>
                     <p><strong>Handshake completed:</strong> {embeddingReady}</p>

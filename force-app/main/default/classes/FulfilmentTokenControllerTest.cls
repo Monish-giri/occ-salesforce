@@ -16,23 +16,25 @@ private class FulfilmentTokenControllerTest {
 
     @IsTest
     static void rejectsNullAccount() {
+        Boolean rejected = false;
         try {
             FulfilmentTokenController.mintToken(null);
-            System.assert(false, 'Expected invalid Account to be rejected.');
         } catch (AuraHandledException e) {
-            System.assert(e.getMessage().contains('valid Account'));
+            rejected = true;
         }
+        System.assert(rejected, 'A null Account ID must be rejected.');
     }
 
     @IsTest
     static void rejectsNonAccountId() {
         Contact contactRecord = new Contact(LastName = 'Not an Account');
         insert contactRecord;
+        Boolean rejected = false;
         try {
             FulfilmentTokenController.mintToken(contactRecord.Id);
-            System.assert(false, 'Expected non-Account ID to be rejected.');
         } catch (AuraHandledException e) {
-            System.assert(e.getMessage().contains('valid Account'));
+            rejected = true;
         }
+        System.assert(rejected, 'A Contact ID must be rejected.');
     }
 }

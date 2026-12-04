@@ -4,7 +4,7 @@ import {config,jwtPublicCertificate} from "./config.js";
 export interface SalesforceClaims extends JWTPayload { accountId:string }
 declare global { namespace Express { interface Request { salesforceClaims?:SalesforceClaims } } }
 const sfId=/^[A-Za-z0-9]{15}([A-Za-z0-9]{3})?$/;
-const publicKey=importSPKI(jwtPublicKey,"RS256");
+const publicKey=importX509(jwtPublicCertificate,"RS256");
 export async function requireSalesforceJwt(req:Request,res:Response,next:NextFunction):Promise<void>{
  const value=req.header("authorization");
  const token=value?.startsWith("Bearer ")?value.slice(7):null;

@@ -285,6 +285,10 @@ export default class OrderCommandCenter extends LightningElement {
       console.warn("[OCC LWC] Rejected invalid expedite payload.");
       this.expediteError =
         "The expedite request event was received, but its payload was invalid.";
+      this.state = {
+        ...this.state,
+        expedite: { requestId: null, status: "error", caseId: null, error: this.expediteError }
+      };
       return;
     }
     if (this.isExpediteLoading) {
@@ -348,6 +352,11 @@ export default class OrderCommandCenter extends LightningElement {
         orderPatch: { orderId: event.detail.orderId, priority: result.priority }
       };
       this.publishPipelineState();
+      this.dispatchEvent(new ShowToastEvent({
+        title: "Expedite requested",
+        message: "Salesforce Case " + result.caseId + " was created.",
+        variant: "success"
+      }));
 
       const embedding = this.refs?.pipeline;
       embedding?.dispatchEvent(

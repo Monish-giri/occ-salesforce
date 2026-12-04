@@ -31,7 +31,7 @@ export class AppComponent {
  }
  private startStream(base:string,id:string,token:string):void{
   const c=new AbortController();this.stream=c;
-  void this.api.stream(base,id,token,c.signal,data=>{try{const event=JSON.parse(data) as ShipmentEvent;const current=this.shipment();if(!current?.shipment)return;this.shipment.set({...current,events:[event,...current.events].slice(0,50)});this.live.set(true);this.stale.set(false);}catch{console.warn("[OCC] Ignored malformed shipment event");}})
+  void this.api.stream(base,id,token,c.signal,()=>this.live.set(true),data=>{try{const event=JSON.parse(data) as ShipmentEvent;const current=this.shipment();if(!current?.shipment)return;this.shipment.set({...current,events:[event,...current.events].slice(0,50)});this.live.set(true);this.stale.set(false);}catch{console.warn("[OCC] Ignored malformed shipment event");}})
    .catch(e=>{if(!c.signal.aborted){this.live.set(false);this.stale.set(true);console.warn("[OCC] Shipment stream disconnected",e);}});
  }
  requestExpedite():void{

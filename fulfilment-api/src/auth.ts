@@ -1,6 +1,6 @@
 import type {NextFunction,Request,Response} from "express";
-import {importSPKI,jwtVerify,type JWTPayload} from "jose";
-import {config,jwtPublicKey} from "./config.js";
+import {importX509,jwtVerify,type JWTPayload} from "jose";
+import {config,jwtPublicCertificate} from "./config.js";
 export interface SalesforceClaims extends JWTPayload { accountId:string }
 declare global { namespace Express { interface Request { salesforceClaims?:SalesforceClaims } } }
 const sfId=/^[A-Za-z0-9]{15}([A-Za-z0-9]{3})?$/;

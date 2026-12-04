@@ -11,7 +11,7 @@ Node.js + TypeScript API for the Angular fulfilment microfrontend.
 5. Seed the database from the repository's Salesforce seed export: `npm run seed`.
 6. Start the API: `npm run dev`.
 
-JWT verification is mandatory. Until the Salesforce Apex token issuer and matching public key are configured, protected routes return 401. Use a dedicated test keypair for automated tests; do not add an authentication bypass.
+JWT verification is mandatory. Until the Salesforce Apex token issuer and matching X.509 certificate are configured, protected routes return 401. Use a dedicated test keypair for automated tests; do not add an authentication bypass.
 
 Routes:
 - `GET /health`

@@ -1,6 +1,7 @@
 import { LightningElement, api, wire } from "lwc";
 import { getRecord, getFieldValue, updateRecord } from "lightning/uiRecordApi";
 import { ShowToastEvent } from "lightning/platformShowToastEvent";
+import locale from "@salesforce/i18n/locale";
 import CASE_ID from "@salesforce/schema/Case.Id";
 import CASE_NUMBER from "@salesforce/schema/Case.CaseNumber";
 import CASE_PRIORITY from "@salesforce/schema/Case.Priority";
@@ -8,7 +9,7 @@ import CASE_CREATED from "@salesforce/schema/Case.CreatedDate";
 import requestExpedite from "@salesforce/apex/OrderCommandController.requestExpedite";
 import getOrderForAccount from "@salesforce/apex/OrderCommandController.getOrderForAccount";
 import mintFulfilmentToken from "@salesforce/apex/FulfilmentTokenController.mintToken";
-import { isValidExpeditionRequestedDetail } from "./eventValidation";
+import { isValidExpeditionRequestedDetail, isValidShipmentStatusChangedDetail } from "./eventValidation";
 import { createPipelineProps } from "./hostProps";
 import { createSelectedOrder } from "./orderSummary";
 
@@ -47,6 +48,7 @@ export default class OrderCommandCenter extends LightningElement {
     return {
       v: 1,
       recordId: this.recordId,
+      locale,
       selectedOrderId: this.state.selectedOrderId,
       expedite: { ...this.state.expedite },
       apiToken: this.fulfilmentToken,
@@ -192,11 +194,7 @@ export default class OrderCommandCenter extends LightningElement {
 
   handleShipmentStatusChanged = (event) => {
     const { orderId, status } = event.detail ?? {};
-    const allowedStatuses = new Set(["Packed", "Shipped", "Delayed", "Delivered"]);
-    if (typeof orderId !== "string" ||
-        !/^[a-zA-Z0-9]{15}$|^[a-zA-Z0-9]{18}$/.test(orderId) ||
-        !allowedStatuses.has(status) ||
-        orderId !== this.state.selectedOrderId) {
+    if (!isValidShipmentStatusChangedDetail(event.detail) || orderId !== this.state.selectedOrderId) {
       console.warn("[OCC LWC] Rejected invalid shipment status event.");
       return;
     }
@@ -279,12 +277,12 @@ export default class OrderCommandCenter extends LightningElement {
   }
 
   handleExpediteRequested = async (event) => {
-    console.info("[OCC LWC] expeditionrequested received", event.detail);
+    console.info("[OCC LWC] Expedite intent received.");
     this.expediteResult = undefined;
     this.expediteError = undefined;
 
     if (!isValidExpeditionRequestedDetail(event.detail)) {
-      console.error("[OCC LWC] Invalid expedite payload", event.detail);
+      console.warn("[OCC LWC] Rejected invalid expedite payload.");
       this.expediteError =
         "The expedite request event was received, but its payload was invalid.";
       return;

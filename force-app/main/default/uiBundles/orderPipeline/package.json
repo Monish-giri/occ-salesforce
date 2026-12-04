@@ -19,8 +19,8 @@
     "graphql:schema": "node scripts/get-graphql-schema.mjs"
   },
   "dependencies": {
-    "@salesforce/platform-sdk": "^12.13.0",
-    "@salesforce/ui-bundle": "^12.13.0",
+    "@salesforce/platform-sdk": "^13.0.0",
+    "@salesforce/ui-bundle": "^13.0.0",
     "@tailwindcss/vite": "^4.1.17",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -45,8 +45,8 @@
     "@graphql-eslint/eslint-plugin": "^4.1.0",
     "@graphql-tools/utils": "^11.0.0",
     "@playwright/test": "^1.49.0",
-    "@salesforce/graphiti": "^12.13.0",
-    "@salesforce/vite-plugin-ui-bundle": "^12.13.0",
+    "@salesforce/graphiti": "^13.0.0",
+    "@salesforce/vite-plugin-ui-bundle": "^13.0.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
     "@testing-library/user-event": "^14.5.2",

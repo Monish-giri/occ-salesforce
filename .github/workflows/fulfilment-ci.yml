@@ -41,3 +41,20 @@ jobs:
           npm audit --omit=dev --json > npm-audit-production.json || true
           node -e "const a=require('./npm-audit-production.json'); console.log('PRODUCTION DEPENDENCY AUDIT'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name + ' | ' + v.severity + ' | via=' + v.via.map(x => typeof x === 'string' ? x : x.title + ' [' + x.range + ']').join('; '))"
       - run: npm run build
+
+  react:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: force-app/main/default/uiBundles/orderPipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Report React bundle dependency audit
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name + ' | ' + v.severity + ' | direct=' + v.isDirect + ' | fix=' + JSON.stringify(v.fixAvailable))"
+      - run: npm run build

@@ -60,7 +60,7 @@ api.get("/orders/:sfOrderId/stream",async(req,res)=>{
   res.write("event: connected\ndata: {}\n\n");
   client.on("notification",notification=>{
    if(notification.channel!=="occ_shipment_events"||!notification.payload)return;
-   try{const event=JSON.parse(notification.payload) as {shipment_id?:string};if(event.shipment_id===shipmentId)res.write(`event: shipment\ndata: ${notification.payload}\n\n`);}
+   try{const event=JSON.parse(notification.payload) as {id:number;shipment_id:string;type:string;detail:Record<string,unknown>;occurred_at:string};if(event.shipment_id===shipmentId){const payload={id:event.id,type:event.type,detail:event.detail,occurredAt:event.occurred_at};res.write(`event: shipment\ndata: ${JSON.stringify(payload)}\n\n`);}}
    catch{req.log.warn("Ignored malformed database notification");}
   });
   const heartbeat=setInterval(()=>res.write(": keep-alive\n\n"),20000);

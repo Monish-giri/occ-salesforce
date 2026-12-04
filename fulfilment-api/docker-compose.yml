@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: occ-fulfilment-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: occ_fulfilment
+      POSTGRES_USER: occ
+      POSTGRES_PASSWORD: occ
+    ports:
+      - "5432:5432"
+    volumes:
+      - occ-postgres-data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U occ -d occ_fulfilment"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  occ-postgres-data:
